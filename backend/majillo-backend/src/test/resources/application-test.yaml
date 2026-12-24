@@ -13,7 +13,7 @@ spring:
 application:
   security:
     jwt:
-      secret: VGhpcyBpcyBhIHRlc3Qgc2VjcmV0IHdpdGggMzIgYnl0ZXMh
+      secret: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
       access-token-minutes: 10
       refresh-token-days: 30
     refresh-cookie-name: majillo_refresh
