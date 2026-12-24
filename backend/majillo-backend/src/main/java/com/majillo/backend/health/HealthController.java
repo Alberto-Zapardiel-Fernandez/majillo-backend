@@ -1,26 +1,25 @@
 package com.majillo.backend.health;
 
+import com.majillo.backend.api.dto.HealthResponse;
+import com.majillo.backend.api.generated.HealthApi;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * Endpoint público mínimo para comprobar que la API está disponible.
  */
 @RestController
-@RequestMapping("/api/v1/health")
-public class HealthController {
+@RequestMapping("/api/v1")
+public class HealthController implements HealthApi {
 
     /**
      * Devuelve el estado de disponibilidad de la API.
      *
      * @return respuesta con estado UP
      */
-    @GetMapping
-    public ResponseEntity<Map<String, String>> health() {
-        return ResponseEntity.ok(Map.of("status", "UP"));
+    @Override
+    public ResponseEntity<HealthResponse> getHealth() {
+        return ResponseEntity.ok(new HealthResponse().status("UP"));
     }
 }

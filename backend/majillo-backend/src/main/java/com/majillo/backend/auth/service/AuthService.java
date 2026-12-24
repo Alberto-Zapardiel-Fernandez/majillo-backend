@@ -1,7 +1,7 @@
 package com.majillo.backend.auth.service;
 
-import com.majillo.backend.auth.dto.AuthResponse;
-import com.majillo.backend.auth.dto.LoginRequest;
+import com.majillo.backend.api.dto.AuthResponse;
+import com.majillo.backend.api.dto.LoginRequest;
 import com.majillo.backend.auth.entity.AppUser;
 import com.majillo.backend.auth.entity.RefreshSession;
 import com.majillo.backend.auth.repository.AppUserRepository;
@@ -65,9 +65,9 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse login(LoginRequest request, HttpServletResponse response) {
-        String email = normalizeEmail(request.email());
+        String email = normalizeEmail(request.getEmail());
         authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(email, request.password())
+            new UsernamePasswordAuthenticationToken(email, request.getPassword())
         );
         AppUser user = userRepository.findByEmailIgnoreCase(email)
             .orElseThrow(() -> new IllegalStateException("Usuario autenticado no encontrado"));

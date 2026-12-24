@@ -1,75 +1,107 @@
 package com.majillo.backend.auth.web;
 
-import com.majillo.backend.auth.dto.AuthResponse;
-import com.majillo.backend.auth.dto.LoginRequest;
+import com.majillo.backend.api.dto.AuthResponse;
+import com.majillo.backend.api.dto.LoginRequest;
+import com.majillo.backend.api.generated.AuthApi;
 import com.majillo.backend.auth.service.AuthService;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Endpoints de autenticación de la API.
  */
 @RestController
-@RequestMapping("/api/v1/auth")
-public class AuthController {
+@RequestMapping("/api/v1")
+public class AuthController implements AuthApi {
 
     private final AuthService authService;
-    public AuthController(AuthService authService) {
+    private final String refreshCookieName;
+
+    public AuthController(
+        AuthService authService,
+        @Value("${application.security.refresh-cookie-name}") String refreshCookieName
+    ) {
         this.authService = authService;
+        this.refreshCookieName = refreshCookieName;
     }
 
     /**
      * Inicia sesión y devuelve un access token.
      */
-    @PostMapping("/login")
+    @Override
     public ResponseEntity<AuthResponse> login(
-        @Valid @RequestBody LoginRequest request,
-        HttpServletResponse response
+        LoginRequest request
     ) {
-        return ResponseEntity.ok(authService.login(request, response));
+        return ResponseEntity.ok(authService.login(request, currentResponse()));
     }
 
     /**
      * Rota el refresh token almacenado en cookie.
      */
-    @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refresh(
-        @CookieValue(name = "${application.security.refresh-cookie-name}", required = false)
-        String refreshToken,
-        HttpServletResponse response
-    ) {
+    @Override
+    public ResponseEntity<AuthResponse> refresh() {
+        String refreshToken = refreshTokenFromRequest();
         if (refreshToken == null || refreshToken.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.ok(authService.refresh(refreshToken, response));
+        return ResponseEntity.ok(authService.refresh(
+            refreshToken,
+            currentResponse()
+        ));
     }
 
     /**
      * Revoca la sesión actual.
      */
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(
-        @CookieValue(name = "${application.security.refresh-cookie-name}", required = false)
-        String refreshToken,
-        HttpServletResponse response
-    ) {
-        authService.logout(refreshToken, response);
+    @Override
+    public ResponseEntity<Void> logout() {
+        authService.logout(
+            refreshTokenFromRequest(),
+            currentResponse()
+        );
         return ResponseEntity.noContent().build();
     }
 
     /**
      * Comprueba que el access token actual es válido.
      */
-    @GetMapping("/session")
-    public ResponseEntity<Void> session() {
+    @Override
+    public ResponseEntity<Void> getSession() {
         return ResponseEntity.noContent().build();
+    }
+
+    private ServletRequestAttributes currentAttributes() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            throw new IllegalStateException("No hay una petición HTTP servlet activa");
+        }
+        return attributes;
+    }
+
+    private HttpServletResponse currentResponse() {
+        HttpServletResponse response = currentAttributes().getResponse();
+        if (response == null) {
+            throw new IllegalStateException("No hay una respuesta HTTP servlet activa");
+        }
+        return response;
+    }
+
+    private String refreshTokenFromRequest() {
+        Cookie[] cookies = currentAttributes().getRequest().getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (refreshCookieName.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
     }
 }
