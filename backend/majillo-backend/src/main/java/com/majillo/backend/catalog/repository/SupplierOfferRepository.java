@@ -1,0 +1,1 @@
+package com.majillo.backend.catalog.repository; import com.majillo.backend.catalog.entity.SupplierOffer; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface SupplierOfferRepository extends JpaRepository<SupplierOffer,UUID>{List<SupplierOffer> findAllByVariantId(UUID variantId);}

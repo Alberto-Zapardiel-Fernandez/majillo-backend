@@ -1,0 +1,1 @@
+package com.majillo.backend.catalog.repository; import com.majillo.backend.catalog.entity.Color; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface ColorRepository extends JpaRepository<Color,UUID>{List<Color> findAllByOrderByCodeAsc();}
