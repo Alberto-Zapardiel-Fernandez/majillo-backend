@@ -1,0 +1,20 @@
+# Local configuration and secrets
+config/*.local.env
+config/*.local.*
+
+# Java / Maven
+backend/target/
+backend/.mvn/timing.properties
+backend/majillo-backend/.github/modernize/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+FACTURA PROFORMA*.pdf
+Thumbs.db
+.DS_Store

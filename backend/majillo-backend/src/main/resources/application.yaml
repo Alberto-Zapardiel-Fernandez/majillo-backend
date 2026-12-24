@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: majillo-backend
+  datasource:
+    url: ${MAJILLO_DB_URL}
+    username: ${MAJILLO_DB_USERNAME}
+    password: ${MAJILLO_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    validate-on-migrate: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+application:
+  security:
+    jwt:
+      secret: ${MAJILLO_JWT_SECRET:}
+      access-token-minutes: ${MAJILLO_ACCESS_TOKEN_MINUTES:10}
+      refresh-token-days: ${MAJILLO_REFRESH_TOKEN_DAYS:30}
+    refresh-cookie-name: ${MAJILLO_REFRESH_COOKIE_NAME:majillo_refresh}
+    secure-cookie: ${MAJILLO_SECURE_COOKIE:false}
+  bootstrap-admin:
+    email: ${MAJILLO_BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${MAJILLO_BOOTSTRAP_ADMIN_PASSWORD:}
+    first-name: ${MAJILLO_BOOTSTRAP_ADMIN_FIRST_NAME:}
+    last-name: ${MAJILLO_BOOTSTRAP_ADMIN_LAST_NAME:}

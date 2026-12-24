@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:majillo-test;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+application:
+  security:
+    jwt:
+      secret: VGhpcyBpcyBhIHRlc3Qgc2VjcmV0IHdpdGggMzIgYnl0ZXMh
+      access-token-minutes: 10
+      refresh-token-days: 30
+    refresh-cookie-name: majillo_refresh
+    secure-cookie: false
+  bootstrap-admin:
+    email:
+    password:
+    first-name:
+    last-name:

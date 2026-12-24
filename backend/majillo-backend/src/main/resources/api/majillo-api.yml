@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Majillo API
+  description: Contrato REST versionado de la plataforma Majillo.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Desarrollo local
+tags:
+  - name: Health
+  - name: Authentication
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      responses:
+        '200':
+          description: API disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Credenciales inválidas
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      operationId: refresh
+      responses:
+        '200':
+          description: Token renovado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Refresh token inválido o ausente
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      responses:
+        '204':
+          description: Sesión revocada
+  /auth/session:
+    get:
+      tags: [Authentication]
+      operationId: getSession
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Sesión válida
+        '401':
+          description: Access token inválido o ausente
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: UP
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    AuthResponse:
+      type: object
+      required: [accessToken]
+      properties:
+        accessToken:
+          type: string
