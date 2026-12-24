@@ -1,0 +1,1 @@
+package com.majillo.backend.catalog.repository; import com.majillo.backend.catalog.entity.Size; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface SizeRepository extends JpaRepository<Size,UUID>{List<Size> findAllByOrderByCodeAsc();}

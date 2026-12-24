@@ -9,6 +9,10 @@ servers:
 tags:
   - name: Health
   - name: Authentication
+  - name: Company settings
+  - name: Clients
+  - name: Suppliers
+  - name: Catalog and inventory
 paths:
   /health:
     get:
@@ -71,13 +75,324 @@ paths:
           description: Sesión válida
         '401':
           description: Access token inválido o ausente
+  /company-settings:
+    get:
+      tags: [Company settings]
+      operationId: getCompanySettings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Configuración actual de Majillo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+        '404':
+          description: Configuración no inicializada
+    put:
+      tags: [Company settings]
+      operationId: saveCompanySettings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanySettingsRequest'
+      responses:
+        '200':
+          description: Configuración guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+  /clients:
+    get:
+      tags: [Clients]
+      operationId: listClients
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ActiveOnly'
+      responses:
+        '200':
+          description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+    post:
+      tags: [Clients]
+      operationId: createClient
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessPartnerRequest'
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+  /clients/{clientId}:
+    parameters:
+      - $ref: '#/components/parameters/ClientId'
+    get:
+      tags: [Clients]
+      operationId: getClient
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '404':
+          description: Cliente no encontrado
+    put:
+      tags: [Clients]
+      operationId: updateClient
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessPartnerRequest'
+      responses:
+        '200':
+          description: Cliente actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '404':
+          description: Cliente no encontrado
+    delete:
+      tags: [Clients]
+      operationId: deactivateClient
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Cliente desactivado
+        '404':
+          description: Cliente no encontrado
+  /suppliers:
+    get:
+      tags: [Suppliers]
+      operationId: listSuppliers
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ActiveOnly'
+      responses:
+        '200':
+          description: Lista de proveedores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supplier'
+    post:
+      tags: [Suppliers]
+      operationId: createSupplier
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '201':
+          description: Proveedor creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+  /suppliers/{supplierId}:
+    parameters:
+      - $ref: '#/components/parameters/SupplierId'
+    get:
+      tags: [Suppliers]
+      operationId: getSupplier
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Proveedor encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '404':
+          description: Proveedor no encontrado
+    put:
+      tags: [Suppliers]
+      operationId: updateSupplier
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '200':
+          description: Proveedor actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '404':
+          description: Proveedor no encontrado
+    delete:
+      tags: [Suppliers]
+      operationId: deactivateSupplier
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Proveedor desactivado
+        '404':
+          description: Proveedor no encontrado
+  /categories:
+    post:
+      tags: [Catalog and inventory]
+      operationId: createCategory
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NameRequest'}}}}
+      responses: {'201': {description: Categoría creada, content: {application/json: {schema: {$ref: '#/components/schemas/Category'}}}}}
+    get:
+      tags: [Catalog and inventory]
+      operationId: listCategories
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Categorías, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Category'}}}}}}
+  /brands:
+    post: {tags: [Catalog and inventory], operationId: createBrand, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NameRequest'}}}}, responses: {'201': {description: Marca creada}}}
+    get: {tags: [Catalog and inventory], operationId: listBrands, security: [{bearerAuth: []}], responses: {'200': {description: Marcas}}}
+  /sizes:
+    post: {tags: [Catalog and inventory], operationId: createSize, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SizeRequest'}}}}, responses: {'201': {description: Talla creada}}}
+    get: {tags: [Catalog and inventory], operationId: listSizes, security: [{bearerAuth: []}], responses: {'200': {description: Tallas}}}
+  /colors:
+    post: {tags: [Catalog and inventory], operationId: createColor, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ColorRequest'}}}}, responses: {'201': {description: Color creado}}}
+    get: {tags: [Catalog and inventory], operationId: listColors, security: [{bearerAuth: []}], responses: {'200': {description: Colores}}}
+  /products:
+    post: {tags: [Catalog and inventory], operationId: createProduct, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductRequest'}}}}, responses: {'201': {description: Producto creado}}}
+    get: {tags: [Catalog and inventory], operationId: listProducts, security: [{bearerAuth: []}], responses: {'200': {description: Productos}}}
+  /variants:
+    post: {tags: [Catalog and inventory], operationId: createVariant, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VariantRequest'}}}}, responses: {'201': {description: Variante creada}}}
+  /products/{productId}/variants:
+    get: {tags: [Catalog and inventory], operationId: listVariants, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Variantes}}}
+  /supplier-offers:
+    post: {tags: [Catalog and inventory], operationId: createSupplierOffer, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OfferRequest'}}}}, responses: {'201': {description: Oferta creada}}}
+  /variants/{variantId}/supplier-offers:
+    get: {tags: [Catalog and inventory], operationId: listSupplierOffers, security: [{bearerAuth: []}], parameters: [{name: variantId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Ofertas}}}
+  /warehouses:
+    post: {tags: [Catalog and inventory], operationId: createWarehouse, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseRequest'}}}}, responses: {'201': {description: Almacén creado}}}
+    get: {tags: [Catalog and inventory], operationId: listWarehouses, security: [{bearerAuth: []}], responses: {'200': {description: Almacenes}}}
+  /stock/adjustments:
+    post: {tags: [Catalog and inventory], operationId: adjustStock, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/StockRequest'}}}}, responses: {'200': {description: Stock actualizado}, '400': {description: Stock inválido}}}
+  /warehouses/{warehouseId}/variants/{variantId}/stock-movements:
+    get: {tags: [Catalog and inventory], operationId: listStockMovements, security: [{bearerAuth: []}], parameters: [{name: warehouseId, in: path, required: true, schema: {type: string, format: uuid}}, {name: variantId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Movimientos auditables}}}
+  /purchases:
+    post: {tags: [Purchases], operationId: createPurchase, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseRequest'}}}}, responses: {'201': {description: Compra creada}}}
+  /purchases/{id}/items:
+    post: {tags: [Purchases], operationId: addPurchaseItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseLine'}}}}, responses: {'201': {description: Línea añadida}}}
+  /purchases/{id}/receive:
+    post: {tags: [Purchases], operationId: receivePurchase, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra recibida}}}
+  /stock/reservations:
+    post: {tags: [Orders], operationId: reserveStock, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReservationRequest'}}}}, responses: {'201': {description: Reserva creada}, '400': {description: Stock insuficiente}}}
+  /orders:
+    post: {tags: [Orders], operationId: createOrder, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderRequest'}}}}, responses: {'201': {description: Pedido creado}}}
+  /orders/{id}/items:
+    post: {tags: [Orders], operationId: addOrderItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderLine'}}}}, responses: {'201': {description: Línea añadida}}}
+  /orders/{id}/confirm:
+    post: {tags: [Orders], operationId: confirmOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido confirmado}, '400': {description: Stock insuficiente}}}
+  /orders/{id}/dispatch:
+    post: {tags: [Orders], operationId: dispatchOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido servido y stock consumido}, '400': {description: Pedido no listo o stock insuficiente}}}
+  /quotes:
+    get: {tags: [Quotes], operationId: listQuotes, responses: {'200': {description: Presupuestos}}}
+    post: {tags: [Quotes], operationId: createQuote, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequest'}}}}, responses: {'201': {description: Presupuesto creado}}}
+  /quotes/{id}:
+    get: {tags: [Quotes], operationId: getQuote, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Presupuesto encontrado}, '404': {description: No encontrado}}}
+  /quotes/{id}/items:
+    post: {tags: [Quotes], operationId: addQuoteItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteLine'}}}}, responses: {'201': {description: Línea añadida}}}
+  /quotes/{id}/status:
+    post: {tags: [Quotes], operationId: changeQuoteStatus, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteStatusRequest'}}}}, responses: {'200': {description: Estado actualizado}, '400': {description: Transición inválida}}}
+  /quotes/{id}/convert-to-order:
+    post: {tags: [Quotes], operationId: convertQuoteToOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: warehouseId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido creado desde presupuesto}}}
+  /tax-rates:
+    get: {tags: [Billing], operationId: listTaxRates, responses: {'200': {description: Tipos de IVA}}}
+    post: {tags: [Billing], operationId: createTaxRate, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaxRequest'}}}}, responses: {'201': {description: IVA creado}}}
+  /invoice-series:
+    post: {tags: [Billing], operationId: createInvoiceSeries, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SeriesRequest'}}}}, responses: {'201': {description: Serie creada}}}
+  /invoices:
+    post: {tags: [Billing], operationId: issueInvoice, parameters: [{name: seriesId, in: query, required: true, schema: {type: string, format: uuid}}, {name: orderId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'201': {description: Factura numerada}}}
 components:
+  parameters:
+    ActiveOnly:
+      name: activeOnly
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: true
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SupplierId:
+      name: supplierId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    NameRequest: {type: object, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 100}}}
+    Category: {$ref: '#/components/schemas/NameRequest'}
+    SizeRequest: {type: object, required: [code, name], properties: {code: {type: string}, name: {type: string}}}
+    ColorRequest: {type: object, required: [code, name], properties: {code: {type: string}, name: {type: string}, hexCode: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}}}
+    ProductRequest: {type: object, required: [name], properties: {name: {type: string}, reference: {type: string}, description: {type: string}, categoryId: {type: string, format: uuid}, brandId: {type: string, format: uuid}}}
+    VariantRequest: {type: object, required: [productId, sku], properties: {productId: {type: string, format: uuid}, sizeId: {type: string, format: uuid}, colorId: {type: string, format: uuid}, sku: {type: string}}}
+    OfferRequest: {type: object, required: [supplierId, variantId, supplierSku, unitCost], properties: {supplierId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, supplierSku: {type: string}, unitCost: {type: number, minimum: 0}, currency: {type: string}}}
+    WarehouseRequest: {type: object, required: [name, code], properties: {name: {type: string}, code: {type: string}, address: {type: string}}}
+    StockRequest: {type: object, required: [warehouseId, variantId, delta, reason], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, delta: {type: integer}, reason: {type: string}, reference: {type: string}}}
+    PurchaseRequest: {type: object, required: [supplierId, warehouseId], properties: {supplierId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}
+    PurchaseLine: {type: object, required: [offerId, quantity], properties: {offerId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}}}
+    ReservationRequest: {type: object, required: [warehouseId, variantId, quantity], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, reference: {type: string}}}
+    OrderRequest: {type: object, required: [warehouseId], properties: {clientId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}
+    OrderLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
+    TaxRequest: {type: object, required: [code, name, rate], properties: {code: {type: string}, name: {type: string}, rate: {type: number, minimum: 0, maximum: 100}}}
+    SeriesRequest: {type: object, required: [code], properties: {code: {type: string}}}
+    QuoteRequest: {type: object, properties: {clientId: {type: string, format: uuid}}}
+    QuoteLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
+    QuoteStatusRequest: {type: object, required: [status], properties: {status: {type: string, enum: [DRAFT, SENT, ACCEPTED, REJECTED, EXPIRED]}}}
     HealthResponse:
       type: object
       required: [status]
@@ -101,3 +416,112 @@ components:
       properties:
         accessToken:
           type: string
+    CompanySettingsRequest:
+      type: object
+      required: [legalName, tradeName]
+      properties:
+        legalName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        tradeName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        taxIdentifier:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        phone:
+          type: string
+          maxLength: 50
+        website:
+          type: string
+          maxLength: 500
+        address:
+          type: string
+        logoPath:
+          type: string
+          maxLength: 1000
+    CompanySettings:
+      allOf:
+        - $ref: '#/components/schemas/CompanySettingsRequest'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+    BusinessPartnerRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        companyName:
+          type: string
+          maxLength: 200
+        taxIdentifier:
+          type: string
+          maxLength: 30
+        phone:
+          type: string
+          maxLength: 50
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        address:
+          type: string
+        notes:
+          type: string
+    Client:
+      allOf:
+        - $ref: '#/components/schemas/BusinessPartnerRequest'
+        - type: object
+          required: [id, active]
+          properties:
+            id:
+              type: string
+              format: uuid
+            active:
+              type: boolean
+    SupplierRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        taxIdentifier:
+          type: string
+          maxLength: 30
+        phone:
+          type: string
+          maxLength: 50
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        website:
+          type: string
+          maxLength: 500
+        notes:
+          type: string
+    Supplier:
+      allOf:
+        - $ref: '#/components/schemas/SupplierRequest'
+        - type: object
+          required: [id, active]
+          properties:
+            id:
+              type: string
+              format: uuid
+            active:
+              type: boolean

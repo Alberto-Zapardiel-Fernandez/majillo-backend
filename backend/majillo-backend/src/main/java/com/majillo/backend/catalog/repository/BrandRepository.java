@@ -1,0 +1,1 @@
+package com.majillo.backend.catalog.repository; import com.majillo.backend.catalog.entity.Brand; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface BrandRepository extends JpaRepository<Brand,UUID>{List<Brand> findAllByOrderByNameAsc();}
