@@ -311,40 +311,53 @@ paths:
     post: {tags: [Catalog and inventory], operationId: adjustStock, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/StockRequest'}}}}, responses: {'200': {description: Stock actualizado}, '400': {description: Stock inválido}}}
   /warehouses/{warehouseId}/variants/{variantId}/stock-movements:
     get: {tags: [Catalog and inventory], operationId: listStockMovements, security: [{bearerAuth: []}], parameters: [{name: warehouseId, in: path, required: true, schema: {type: string, format: uuid}}, {name: variantId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Movimientos auditables}}}
+  /warehouses/{warehouseId}/variants/{variantId}/stock:
+    get: {tags: [Catalog and inventory], operationId: getStock, security: [{bearerAuth: []}], parameters: [{name: warehouseId, in: path, required: true, schema: {type: string, format: uuid}}, {name: variantId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Stock actual}}}
   /purchases:
-    post: {tags: [Purchases], operationId: createPurchase, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseRequest'}}}}, responses: {'201': {description: Compra creada}}}
+    get: {tags: [Purchases], operationId: listPurchases, security: [{bearerAuth: []}], responses: {'200': {description: Compras}}}
+    post: {tags: [Purchases], operationId: createPurchase, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseRequest'}}}}, responses: {'201': {description: Compra creada}}}
+  /purchases/{id}:
+    get: {tags: [Purchases], operationId: getPurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra encontrada}, '404': {description: No encontrada}}}
   /purchases/{id}/items:
-    post: {tags: [Purchases], operationId: addPurchaseItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseLine'}}}}, responses: {'201': {description: Línea añadida}}}
+    post: {tags: [Purchases], operationId: addPurchaseItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseLine'}}}}, responses: {'201': {description: Línea añadida}}}
   /purchases/{id}/receive:
-    post: {tags: [Purchases], operationId: receivePurchase, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra recibida}}}
+    post: {tags: [Purchases], operationId: receivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra recibida}}}
+  /purchases/{id}/order:
+    post: {tags: [Purchases], operationId: orderPurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra marcada como pedida}, '400': {description: Estado inválido}}}
   /stock/reservations:
-    post: {tags: [Orders], operationId: reserveStock, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReservationRequest'}}}}, responses: {'201': {description: Reserva creada}, '400': {description: Stock insuficiente}}}
+    post: {tags: [Orders], operationId: reserveStock, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReservationRequest'}}}}, responses: {'201': {description: Reserva creada}, '400': {description: Stock insuficiente}}}
   /orders:
-    post: {tags: [Orders], operationId: createOrder, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderRequest'}}}}, responses: {'201': {description: Pedido creado}}}
+    get: {tags: [Orders], operationId: listOrders, security: [{bearerAuth: []}], responses: {'200': {description: Pedidos}}}
+    post: {tags: [Orders], operationId: createOrder, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderRequest'}}}}, responses: {'201': {description: Pedido creado}}}
+  /orders/{id}:
+    get: {tags: [Orders], operationId: getOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido encontrado}, '404': {description: No encontrado}}}
   /orders/{id}/items:
-    post: {tags: [Orders], operationId: addOrderItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderLine'}}}}, responses: {'201': {description: Línea añadida}}}
+    post: {tags: [Orders], operationId: addOrderItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderLine'}}}}, responses: {'201': {description: Línea añadida}}}
   /orders/{id}/confirm:
-    post: {tags: [Orders], operationId: confirmOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido confirmado}, '400': {description: Stock insuficiente}}}
+    post: {tags: [Orders], operationId: confirmOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido confirmado}, '400': {description: Stock insuficiente}}}
+  /orders/{id}/cancel:
+    post: {tags: [Orders], operationId: cancelOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido cancelado y reservas liberadas}, '400': {description: Estado inválido}}}
   /orders/{id}/dispatch:
-    post: {tags: [Orders], operationId: dispatchOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido servido y stock consumido}, '400': {description: Pedido no listo o stock insuficiente}}}
+    post: {tags: [Orders], operationId: dispatchOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido servido y stock consumido}, '400': {description: Pedido no listo o stock insuficiente}}}
   /quotes:
-    get: {tags: [Quotes], operationId: listQuotes, responses: {'200': {description: Presupuestos}}}
-    post: {tags: [Quotes], operationId: createQuote, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequest'}}}}, responses: {'201': {description: Presupuesto creado}}}
+    get: {tags: [Quotes], operationId: listQuotes, security: [{bearerAuth: []}], responses: {'200': {description: Presupuestos}}}
+    post: {tags: [Quotes], operationId: createQuote, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteRequest'}}}}, responses: {'201': {description: Presupuesto creado}}}
   /quotes/{id}:
-    get: {tags: [Quotes], operationId: getQuote, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Presupuesto encontrado}, '404': {description: No encontrado}}}
+    get: {tags: [Quotes], operationId: getQuote, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Presupuesto encontrado}, '404': {description: No encontrado}}}
   /quotes/{id}/items:
-    post: {tags: [Quotes], operationId: addQuoteItem, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteLine'}}}}, responses: {'201': {description: Línea añadida}}}
+    post: {tags: [Quotes], operationId: addQuoteItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteLine'}}}}, responses: {'201': {description: Línea añadida}}}
   /quotes/{id}/status:
-    post: {tags: [Quotes], operationId: changeQuoteStatus, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteStatusRequest'}}}}, responses: {'200': {description: Estado actualizado}, '400': {description: Transición inválida}}}
+    post: {tags: [Quotes], operationId: changeQuoteStatus, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/QuoteStatusRequest'}}}}, responses: {'200': {description: Estado actualizado}, '400': {description: Transición inválida}}}
   /quotes/{id}/convert-to-order:
-    post: {tags: [Quotes], operationId: convertQuoteToOrder, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: warehouseId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido creado desde presupuesto}}}
+    post: {tags: [Quotes], operationId: convertQuoteToOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: warehouseId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido creado desde presupuesto}}}
   /tax-rates:
-    get: {tags: [Billing], operationId: listTaxRates, responses: {'200': {description: Tipos de IVA}}}
-    post: {tags: [Billing], operationId: createTaxRate, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaxRequest'}}}}, responses: {'201': {description: IVA creado}}}
+    get: {tags: [Billing], operationId: listTaxRates, security: [{bearerAuth: []}], responses: {'200': {description: Tipos de IVA}}}
+    post: {tags: [Billing], operationId: createTaxRate, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaxRequest'}}}}, responses: {'201': {description: IVA creado}}}
   /invoice-series:
-    post: {tags: [Billing], operationId: createInvoiceSeries, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SeriesRequest'}}}}, responses: {'201': {description: Serie creada}}}
+    post: {tags: [Billing], operationId: createInvoiceSeries, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SeriesRequest'}}}}, responses: {'201': {description: Serie creada}}}
   /invoices:
-    post: {tags: [Billing], operationId: issueInvoice, parameters: [{name: seriesId, in: query, required: true, schema: {type: string, format: uuid}}, {name: orderId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'201': {description: Factura numerada}}}
+    get: {tags: [Billing], operationId: listInvoices, security: [{bearerAuth: []}], responses: {'200': {description: Facturas}}}
+    post: {tags: [Billing], operationId: issueInvoice, security: [{bearerAuth: []}], parameters: [{name: seriesId, in: query, required: true, schema: {type: string, format: uuid}}, {name: orderId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'201': {description: Factura numerada}}}
 components:
   parameters:
     ActiveOnly:

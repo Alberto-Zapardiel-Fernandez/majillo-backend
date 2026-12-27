@@ -39,5 +39,6 @@ public class CatalogController {
     @PostMapping("/warehouses") ResponseEntity<Warehouse> warehouse(@Valid @RequestBody WarehouseRequest r){return ResponseEntity.status(201).body(service.warehouse(r.name,r.code,r.address));}
     @GetMapping("/warehouses") List<Warehouse> warehouses(){return service.warehouses();}
     @PostMapping("/stock/adjustments") ResponseEntity<InventoryStock> adjust(@Valid @RequestBody StockRequest r){return ResponseEntity.ok(service.adjust(r.warehouseId,r.variantId,r.delta,r.reason,r.reference));}
+    @GetMapping("/warehouses/{warehouseId}/variants/{variantId}/stock") InventoryStock stock(@PathVariable UUID warehouseId,@PathVariable UUID variantId){return service.currentStock(warehouseId,variantId);}
     @GetMapping("/warehouses/{warehouseId}/variants/{variantId}/stock-movements") List<InventoryMovement> movements(@PathVariable UUID warehouseId,@PathVariable UUID variantId){return service.movements(warehouseId,variantId);}
 }

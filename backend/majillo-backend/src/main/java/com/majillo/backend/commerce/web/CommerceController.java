@@ -23,12 +23,18 @@ public class CommerceController {
  public record QuoteLine(@NotNull UUID variantId,@Positive int quantity,@NotNull @DecimalMin("0.00") BigDecimal unitPrice,@DecimalMin("0.00") BigDecimal discount){}
  public record QuoteStatusRequest(@NotNull QuoteStatus status){}
  @PostMapping("/purchases") ResponseEntity<?> purchase(@Valid @RequestBody PurchaseRequest r){return ResponseEntity.status(201).body(service.createPurchase(r.supplierId,r.warehouseId));}
+ @GetMapping("/purchases") Object purchases(){return service.purchases();}
+ @GetMapping("/purchases/{id}") Object purchase(@PathVariable UUID id){return service.purchase(id);}
  @PostMapping("/purchases/{id}/items") ResponseEntity<?> purchaseItem(@PathVariable UUID id,@Valid @RequestBody PurchaseLine r){return ResponseEntity.status(201).body(service.addPurchaseItem(id,r.offerId,r.quantity));}
+ @PostMapping("/purchases/{id}/order") ResponseEntity<?> orderPurchase(@PathVariable UUID id){return ResponseEntity.ok(service.orderPurchase(id));}
  @PostMapping("/purchases/{id}/receive") ResponseEntity<?> receive(@PathVariable UUID id){return ResponseEntity.ok(service.receivePurchase(id));}
  @PostMapping("/stock/reservations") ResponseEntity<?> reserve(@Valid @RequestBody ReservationRequest r){return ResponseEntity.status(201).body(service.reserve(r.warehouseId,r.variantId,r.quantity,r.reference));}
  @PostMapping("/orders") ResponseEntity<?> order(@Valid @RequestBody OrderRequest r){return ResponseEntity.status(201).body(service.createOrder(r.clientId,r.warehouseId));}
+ @GetMapping("/orders") Object orders(){return service.orders();}
+ @GetMapping("/orders/{id}") Object order(@PathVariable UUID id){return service.order(id);}
  @PostMapping("/orders/{id}/items") ResponseEntity<?> orderItem(@PathVariable UUID id,@Valid @RequestBody OrderLine r){return ResponseEntity.status(201).body(service.addOrderItem(id,r.variantId,r.quantity,r.unitPrice,r.discount));}
  @PostMapping("/orders/{id}/confirm") ResponseEntity<?> confirm(@PathVariable UUID id){return ResponseEntity.ok(service.confirmOrder(id));}
+ @PostMapping("/orders/{id}/cancel") ResponseEntity<?> cancel(@PathVariable UUID id){return ResponseEntity.ok(service.cancelOrder(id));}
  @PostMapping("/orders/{id}/dispatch") ResponseEntity<?> dispatch(@PathVariable UUID id){return ResponseEntity.ok(service.dispatchOrder(id));}
  @PostMapping("/quotes") ResponseEntity<?> quote(@Valid @RequestBody QuoteRequest r){return ResponseEntity.status(201).body(service.createQuote(r.clientId));}
  @GetMapping("/quotes") Object quotes(){return service.quotes();}
@@ -40,4 +46,5 @@ public class CommerceController {
  @GetMapping("/tax-rates") Object taxes(){return service.taxRates();}
  @PostMapping("/invoice-series") ResponseEntity<?> series(@Valid @RequestBody SeriesRequest r){return ResponseEntity.status(201).body(service.createSeries(r.code));}
  @PostMapping("/invoices") ResponseEntity<?> invoice(@RequestParam UUID seriesId,@RequestParam UUID orderId){return ResponseEntity.status(201).body(service.issueInvoice(seriesId,orderId));}
+ @GetMapping("/invoices") Object invoices(){return service.invoices();}
 }

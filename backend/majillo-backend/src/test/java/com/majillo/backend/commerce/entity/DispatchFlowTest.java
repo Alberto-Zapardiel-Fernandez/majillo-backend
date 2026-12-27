@@ -20,4 +20,25 @@ class DispatchFlowTest {
         order.fulfill();
         assertEquals(OrderStatus.FULFILLED, order.getStatus());
     }
+
+    @Test
+    void invoiceIssueChangesStatusFromDraftToIssued() {
+        InvoiceSeries series = new InvoiceSeries("A");
+        Invoice invoice = new Invoice(series, null);
+
+        invoice.issue();
+
+        assertEquals(InvoiceStatus.ISSUED, invoice.getStatus());
+        assertThrows(IllegalStateException.class, invoice::issue);
+    }
+
+    @Test
+    void confirmedOrderCanBeCancelledButFulfilledOrderCannot() {
+        Order order = new Order(null, null);
+        order.confirm();
+        order.cancel();
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+
+        assertThrows(IllegalStateException.class, order::fulfill);
+    }
 }
