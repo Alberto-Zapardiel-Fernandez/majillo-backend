@@ -19,6 +19,7 @@ server:
 
 application:
   security:
+    google-client-id: ${MAJILLO_GOOGLE_CLIENT_ID:}
     jwt:
       secret: ${MAJILLO_JWT_SECRET:}
       access-token-minutes: ${MAJILLO_ACCESS_TOKEN_MINUTES:10}

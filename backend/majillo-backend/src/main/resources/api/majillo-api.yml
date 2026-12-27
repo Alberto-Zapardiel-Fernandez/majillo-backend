@@ -44,6 +44,25 @@ paths:
                 $ref: '#/components/schemas/AuthResponse'
         '401':
           description: Credenciales inválidas
+  /auth/google:
+    post:
+      tags: [Authentication]
+      operationId: loginWithGoogle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+      responses:
+        '200':
+          description: Autenticación correcta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Token de Google inválido
   /auth/refresh:
     post:
       tags: [Authentication]
@@ -429,6 +448,13 @@ components:
       properties:
         accessToken:
           type: string
+    GoogleLoginRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
     CompanySettingsRequest:
       type: object
       required: [legalName, tradeName]

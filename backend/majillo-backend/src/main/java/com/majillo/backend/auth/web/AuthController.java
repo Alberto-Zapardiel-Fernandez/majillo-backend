@@ -2,6 +2,7 @@ package com.majillo.backend.auth.web;
 
 import com.majillo.backend.api.dto.AuthResponse;
 import com.majillo.backend.api.dto.LoginRequest;
+import com.majillo.backend.api.dto.GoogleLoginRequest;
 import com.majillo.backend.api.generated.AuthApi;
 import com.majillo.backend.auth.service.AuthService;
 import jakarta.servlet.http.Cookie;
@@ -40,6 +41,16 @@ public class AuthController implements AuthApi {
         LoginRequest request
     ) {
         return ResponseEntity.ok(authService.login(request, currentResponse()));
+    }
+
+    /**
+     * Verifica un ID token de Google e inicia una sesión Majillo.
+     */
+    @Override
+    public ResponseEntity<AuthResponse> loginWithGoogle(
+        GoogleLoginRequest request
+    ) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request, currentResponse()));
     }
 
     /**

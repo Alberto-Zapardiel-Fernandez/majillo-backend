@@ -111,7 +111,7 @@ class MajilloBackendApplicationTests {
     @Test
     void clientCanBeCreatedByAuthenticatedUser() throws Exception {
         mockMvc.perform(post("/api/v1/clients")
-                .with(user("admin"))
+                .with(user("admin").roles("ADMIN"))
                 .contentType("application/json")
                 .content("""
                     {"name":"Club Majillo","email":"club@example.com"}
@@ -129,7 +129,7 @@ class MajilloBackendApplicationTests {
     @Test
     void clientCreationRejectsBlankName() throws Exception {
         mockMvc.perform(post("/api/v1/clients")
-                .with(user("admin"))
+                .with(user("admin").roles("ADMIN"))
                 .contentType("application/json")
                 .content("""
                     {"name":" "}
@@ -145,7 +145,7 @@ class MajilloBackendApplicationTests {
     @Test
     void companySettingsCanBeSavedByAuthenticatedUser() throws Exception {
         mockMvc.perform(put("/api/v1/company-settings")
-                .with(user("admin"))
+                .with(user("admin").roles("ADMIN"))
                 .contentType("application/json")
                 .content("""
                     {
