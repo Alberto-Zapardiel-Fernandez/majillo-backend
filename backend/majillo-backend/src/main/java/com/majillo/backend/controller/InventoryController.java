@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** API REST para almacenes, existencias y movimientos de inventario. */
@@ -45,6 +46,16 @@ public class InventoryController implements InventoryApi {
   @Override
   public ResponseEntity<Object> listWarehouses() {
     return ResponseEntity.ok(service.warehouses());
+  }
+
+  @PutMapping("/warehouses/{warehouseId}")
+  @Override
+  public ResponseEntity<Object> updateWarehouse(
+      @PathVariable UUID warehouseId,
+      @Valid @RequestBody com.majillo.backend.api.dto.WarehouseRequest request) {
+    return ResponseEntity.ok(
+        service.updateWarehouse(
+            warehouseId, request.getName(), request.getCode(), request.getAddress()));
   }
 
   @PostMapping("/stock/adjustments")

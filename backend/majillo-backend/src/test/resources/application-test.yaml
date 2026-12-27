@@ -17,6 +17,7 @@ application:
       access-token-minutes: 10
       refresh-token-days: 30
     refresh-cookie-name: majillo_refresh
+    refresh-cookie-same-site: Lax
     secure-cookie: false
   bootstrap-admin:
     email:

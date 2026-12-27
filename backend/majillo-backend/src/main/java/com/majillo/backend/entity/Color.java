@@ -31,4 +31,10 @@ public class Color {
     this.name = name;
     this.hexCode = hexCode;
   }
+
+  public void update(String code, String name, String hexCode) {
+    this.code = code;
+    this.name = name;
+    this.hexCode = hexCode;
+  }
 }

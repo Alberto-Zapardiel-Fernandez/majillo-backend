@@ -41,6 +41,7 @@ public class AuthService {
   private final GoogleIdTokenVerifier googleTokenVerifier;
   private final long refreshTokenDays;
   private final String refreshCookieName;
+  private final String refreshCookieSameSite;
   private final boolean secureCookie;
   private final SecureRandom secureRandom = new SecureRandom();
 
@@ -54,6 +55,7 @@ public class AuthService {
       PasswordEncoder passwordEncoder,
       @Value("${application.security.jwt.refresh-token-days}") long refreshTokenDays,
       @Value("${application.security.refresh-cookie-name}") String refreshCookieName,
+      @Value("${application.security.refresh-cookie-same-site:Lax}") String refreshCookieSameSite,
       @Value("${application.security.secure-cookie}") boolean secureCookie,
       @Value("${application.security.google-client-id}") String googleClientId) {
     this.authenticationManager = authenticationManager;
@@ -65,6 +67,7 @@ public class AuthService {
     this.passwordEncoder = passwordEncoder;
     this.refreshTokenDays = refreshTokenDays;
     this.refreshCookieName = refreshCookieName;
+    this.refreshCookieSameSite = refreshCookieSameSite;
     this.secureCookie = secureCookie;
     this.googleTokenVerifier = createGoogleTokenVerifier(googleClientId);
   }
@@ -168,7 +171,7 @@ public class AuthService {
         ResponseCookie.from(refreshCookieName, token)
             .httpOnly(true)
             .secure(secureCookie)
-            .sameSite("Strict")
+            .sameSite(refreshCookieSameSite)
             .path("/api/v1/auth")
             .maxAge(java.time.Duration.ofDays(refreshTokenDays))
             .build()
@@ -179,7 +182,7 @@ public class AuthService {
     return ResponseCookie.from(refreshCookieName, "")
         .httpOnly(true)
         .secure(secureCookie)
-        .sameSite("Strict")
+        .sameSite(refreshCookieSameSite)
         .path("/api/v1/auth")
         .maxAge(0)
         .build();

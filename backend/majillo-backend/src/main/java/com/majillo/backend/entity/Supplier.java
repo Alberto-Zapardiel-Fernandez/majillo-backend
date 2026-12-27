@@ -79,15 +79,30 @@ public class Supplier {
   }
 
   public void update(
-      String name, String taxIdentifier, String phone, String email, String website, String notes) {
+      String name,
+      String taxIdentifier,
+      String phone,
+      String email,
+      String website,
+      String notes,
+      Boolean active) {
     this.name = name;
     this.taxIdentifier = taxIdentifier;
     this.phone = phone;
     this.email = email;
     this.website = website;
     this.notes = notes;
+    if (active != null) {
+      this.active = active;
+    }
   }
 
+  /** Activa el proveedor para que vuelva a estar disponible en los desplegables. */
+  public void activate() {
+    this.active = true;
+  }
+
+  /** Desactiva el proveedor sin eliminar su histórico. */
   public void deactivate() {
     this.active = false;
   }

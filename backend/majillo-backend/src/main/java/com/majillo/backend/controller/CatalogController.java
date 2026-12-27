@@ -122,6 +122,21 @@ public class CatalogController implements CatalogApi {
     return ResponseEntity.ok(service.categories());
   }
 
+  @PutMapping("/categories/{categoryId}")
+  @Override
+  public ResponseEntity<Object> updateCategory(
+      @PathVariable UUID categoryId,
+      @Valid @RequestBody com.majillo.backend.api.dto.NameRequest request) {
+    return ResponseEntity.ok(service.updateCategory(categoryId, request.getName()));
+  }
+
+  @DeleteMapping("/categories/{categoryId}")
+  @Override
+  public ResponseEntity<Void> deleteCategory(@PathVariable UUID categoryId) {
+    service.deleteCategory(categoryId);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/brands")
   @Override public ResponseEntity<Object> createBrand(@Valid @RequestBody com.majillo.backend.api.dto.NameRequest r) {
     return ResponseEntity.status(201).body(service.brand(r.getName()));
@@ -130,6 +145,21 @@ public class CatalogController implements CatalogApi {
   @GetMapping("/brands")
   @Override public ResponseEntity<Object> listBrands() {
     return ResponseEntity.ok(service.brands());
+  }
+
+  @PutMapping("/brands/{brandId}")
+  @Override
+  public ResponseEntity<Object> updateBrand(
+      @PathVariable UUID brandId,
+      @Valid @RequestBody com.majillo.backend.api.dto.NameRequest request) {
+    return ResponseEntity.ok(service.updateBrand(brandId, request.getName()));
+  }
+
+  @DeleteMapping("/brands/{brandId}")
+  @Override
+  public ResponseEntity<Void> deleteBrand(@PathVariable UUID brandId) {
+    service.deleteBrand(brandId);
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/sizes")
@@ -142,6 +172,21 @@ public class CatalogController implements CatalogApi {
     return ResponseEntity.ok(service.sizes());
   }
 
+  @PutMapping("/sizes/{sizeId}")
+  @Override
+  public ResponseEntity<Object> updateSize(
+      @PathVariable UUID sizeId,
+      @Valid @RequestBody com.majillo.backend.api.dto.SizeRequest request) {
+    return ResponseEntity.ok(service.updateSize(sizeId, request.getCode(), request.getName()));
+  }
+
+  @DeleteMapping("/sizes/{sizeId}")
+  @Override
+  public ResponseEntity<Void> deleteSize(@PathVariable UUID sizeId) {
+    service.deleteSize(sizeId);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/colors")
   @Override public ResponseEntity<Object> createColor(@Valid @RequestBody com.majillo.backend.api.dto.ColorRequest r) {
     return ResponseEntity.status(201).body(service.color(r.getCode(), r.getName(), r.getHexCode()));
@@ -150,6 +195,22 @@ public class CatalogController implements CatalogApi {
   @GetMapping("/colors")
   @Override public ResponseEntity<Object> listColors() {
     return ResponseEntity.ok(service.colors());
+  }
+
+  @PutMapping("/colors/{colorId}")
+  @Override
+  public ResponseEntity<Object> updateColor(
+      @PathVariable UUID colorId,
+      @Valid @RequestBody com.majillo.backend.api.dto.ColorRequest request) {
+    return ResponseEntity.ok(
+        service.updateColor(colorId, request.getCode(), request.getName(), request.getHexCode()));
+  }
+
+  @DeleteMapping("/colors/{colorId}")
+  @Override
+  public ResponseEntity<Void> deleteColor(@PathVariable UUID colorId) {
+    service.deleteColor(colorId);
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/products")

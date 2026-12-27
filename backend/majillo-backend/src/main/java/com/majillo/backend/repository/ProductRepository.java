@@ -8,4 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Repositorio de productos. */
 public interface ProductRepository extends JpaRepository<Product, UUID> {
   List<Product> findAllByOrderByNameAsc();
+
+  boolean existsByCategoryId(UUID categoryId);
+
+  boolean existsByBrandId(UUID brandId);
 }

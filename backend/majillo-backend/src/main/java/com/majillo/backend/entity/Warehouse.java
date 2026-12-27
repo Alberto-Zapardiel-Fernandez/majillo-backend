@@ -34,4 +34,10 @@ public class Warehouse {
     code = c;
     address = a;
   }
+
+  public void update(String n, String c, String a) {
+    name = n;
+    code = c;
+    address = a;
+  }
 }

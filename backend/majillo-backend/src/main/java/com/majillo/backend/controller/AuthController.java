@@ -49,7 +49,11 @@ public class AuthController implements AuthenticationApi {
     if (refreshToken == null || refreshToken.isBlank()) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
-    return ResponseEntity.ok(authService.refresh(refreshToken, currentResponse()));
+    try {
+      return ResponseEntity.ok(authService.refresh(refreshToken, currentResponse()));
+    } catch (IllegalArgumentException exception) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
   }
 
   /** Revoca la sesión actual. */

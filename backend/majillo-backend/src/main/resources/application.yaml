@@ -26,6 +26,7 @@ application:
       access-token-minutes: ${MAJILLO_ACCESS_TOKEN_MINUTES:10}
       refresh-token-days: ${MAJILLO_REFRESH_TOKEN_DAYS:30}
     refresh-cookie-name: ${MAJILLO_REFRESH_COOKIE_NAME:majillo_refresh}
+    refresh-cookie-same-site: ${MAJILLO_REFRESH_COOKIE_SAME_SITE:Lax}
     secure-cookie: ${MAJILLO_SECURE_COOKIE:false}
   bootstrap-admin:
     email: ${MAJILLO_BOOTSTRAP_ADMIN_EMAIL:}

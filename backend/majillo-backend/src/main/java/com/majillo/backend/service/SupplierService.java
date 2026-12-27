@@ -64,7 +64,8 @@ public class SupplierService {
         trimToNull(request.getPhone()),
         trimToNull(request.getEmail()),
         trimToNull(request.getWebsite()),
-        trimToNull(request.getNotes()));
+        trimToNull(request.getNotes()),
+        request.getActive());
   }
 
   private com.majillo.backend.entity.Supplier getEntity(UUID id) {

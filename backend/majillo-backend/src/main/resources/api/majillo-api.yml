@@ -308,15 +308,83 @@ paths:
       operationId: listCategories
       security: [{bearerAuth: []}]
       responses: {'200': {description: Categorías, content: {application/json: {schema: {type: object}}}}}
+  /categories/{categoryId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      tags: [Catalog]
+      operationId: updateCategory
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NameRequest'}}}}
+      responses: {'200': {description: Categoría actualizada, content: {application/json: {schema: {type: object}}}}}
+    delete:
+      tags: [Catalog]
+      operationId: deleteCategory
+      security: [{bearerAuth: []}]
+      responses: {'204': {description: Categoría eliminada}}
   /brands:
     post: {tags: [Catalog], operationId: createBrand, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NameRequest'}}}}, responses: {'201': {description: Marca creada, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Catalog], operationId: listBrands, security: [{bearerAuth: []}], responses: {'200': {description: Marcas, content: {application/json: {schema: {type: object}}}}}}
+  /brands/{brandId}:
+    parameters:
+      - name: brandId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      tags: [Catalog]
+      operationId: updateBrand
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NameRequest'}}}}
+      responses: {'200': {description: Marca actualizada, content: {application/json: {schema: {type: object}}}}}
+    delete:
+      tags: [Catalog]
+      operationId: deleteBrand
+      security: [{bearerAuth: []}]
+      responses: {'204': {description: Marca eliminada}}
   /sizes:
     post: {tags: [Catalog], operationId: createSize, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SizeRequest'}}}}, responses: {'201': {description: Talla creada, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Catalog], operationId: listSizes, security: [{bearerAuth: []}], responses: {'200': {description: Tallas, content: {application/json: {schema: {type: object}}}}}}
+  /sizes/{sizeId}:
+    parameters:
+      - name: sizeId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      tags: [Catalog]
+      operationId: updateSize
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SizeRequest'}}}}
+      responses: {'200': {description: Talla actualizada, content: {application/json: {schema: {type: object}}}}}
+    delete:
+      tags: [Catalog]
+      operationId: deleteSize
+      security: [{bearerAuth: []}]
+      responses: {'204': {description: Talla eliminada}}
   /colors:
     post: {tags: [Catalog], operationId: createColor, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ColorRequest'}}}}, responses: {'201': {description: Color creado, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Catalog], operationId: listColors, security: [{bearerAuth: []}], responses: {'200': {description: Colores, content: {application/json: {schema: {type: object}}}}}}
+  /colors/{colorId}:
+    parameters:
+      - name: colorId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      tags: [Catalog]
+      operationId: updateColor
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ColorRequest'}}}}
+      responses: {'200': {description: Color actualizado, content: {application/json: {schema: {type: object}}}}}
+    delete:
+      tags: [Catalog]
+      operationId: deleteColor
+      security: [{bearerAuth: []}]
+      responses: {'204': {description: Color eliminado}}
   /products:
     post: {tags: [Catalog], operationId: createProduct, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductRequest'}}}}, responses: {'201': {description: Producto creado, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Catalog], operationId: listProducts, security: [{bearerAuth: []}], responses: {'200': {description: Productos, content: {application/json: {schema: {type: object}}}}}}
@@ -348,6 +416,36 @@ paths:
   /warehouses:
     post: {tags: [Inventory], operationId: createWarehouse, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseRequest'}}}}, responses: {'201': {description: Almacén creado, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Inventory], operationId: listWarehouses, security: [{bearerAuth: []}], responses: {'200': {description: Almacenes, content: {application/json: {schema: {type: object}}}}}}
+  /warehouses/{warehouseId}:
+    put:
+      tags: [Inventory]
+      operationId: updateWarehouse
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: warehouseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+      responses:
+        '200':
+          description: Almacén actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Almacén no encontrado
+        '409':
+          description: Código de almacén duplicado
   /stock/adjustments:
     post: {tags: [Inventory], operationId: adjustStock, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/StockRequest'}}}}, responses: {'200': {description: Stock actualizado, content: {application/json: {schema: {type: object}}}}, '400': {description: Stock inválido}}}
   /warehouses/{warehouseId}/variants/{variantId}/stock-movements:
@@ -578,6 +676,8 @@ components:
           maxLength: 500
         notes:
           type: string
+        active:
+          type: boolean
     Supplier:
       allOf:
         - $ref: '#/components/schemas/SupplierRequest'

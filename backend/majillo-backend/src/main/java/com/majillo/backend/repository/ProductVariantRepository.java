@@ -8,4 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Repositorio de variantes de producto. */
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, UUID> {
   List<ProductVariant> findAllByProductId(UUID productId);
+
+  boolean existsBySizeId(UUID sizeId);
+
+  boolean existsByColorId(UUID colorId);
 }

@@ -8,4 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Repositorio de almacenes. */
 public interface WarehouseRepository extends JpaRepository<Warehouse, UUID> {
   List<Warehouse> findAllByOrderByNameAsc();
+
+  boolean existsByCodeIgnoreCase(String code);
+
+  boolean existsByCodeIgnoreCaseAndIdNot(String code, UUID id);
 }

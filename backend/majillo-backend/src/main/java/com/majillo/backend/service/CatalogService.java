@@ -80,6 +80,22 @@ public class CatalogService {
   }
 
   @Transactional
+  public Category updateCategory(UUID id, String name) {
+    Category category = categories.findById(id).orElseThrow(() -> notFound("Categoría"));
+    category.updateName(required(name, "name"));
+    return categories.save(category);
+  }
+
+  @Transactional
+  public void deleteCategory(UUID id) {
+    Category category = categories.findById(id).orElseThrow(() -> notFound("Categoría"));
+    if (products.existsByCategoryId(id)) {
+      throw bad("No se puede eliminar una categoría usada por productos");
+    }
+    categories.delete(category);
+  }
+
+  @Transactional
   public Brand brand(String n) {
     return brands.save(new Brand(required(n, "name")));
   }
@@ -87,6 +103,22 @@ public class CatalogService {
   @Transactional(readOnly = true)
   public List<Brand> brands() {
     return brands.findAllByOrderByNameAsc();
+  }
+
+  @Transactional
+  public Brand updateBrand(UUID id, String name) {
+    Brand brand = brands.findById(id).orElseThrow(() -> notFound("Marca"));
+    brand.updateName(required(name, "name"));
+    return brands.save(brand);
+  }
+
+  @Transactional
+  public void deleteBrand(UUID id) {
+    Brand brand = brands.findById(id).orElseThrow(() -> notFound("Marca"));
+    if (products.existsByBrandId(id)) {
+      throw bad("No se puede eliminar una marca usada por productos");
+    }
+    brands.delete(brand);
   }
 
   @Transactional
@@ -100,6 +132,22 @@ public class CatalogService {
   }
 
   @Transactional
+  public Size updateSize(UUID id, String code, String name) {
+    Size size = sizes.findById(id).orElseThrow(() -> notFound("Talla"));
+    size.update(required(code, "code"), required(name, "name"));
+    return sizes.save(size);
+  }
+
+  @Transactional
+  public void deleteSize(UUID id) {
+    Size size = sizes.findById(id).orElseThrow(() -> notFound("Talla"));
+    if (variants.existsBySizeId(id)) {
+      throw bad("No se puede eliminar una talla usada por variantes");
+    }
+    sizes.delete(size);
+  }
+
+  @Transactional
   public Color color(String c, String n, String h) {
     return colors.save(new Color(required(c, "code"), required(n, "name"), h));
   }
@@ -107,6 +155,22 @@ public class CatalogService {
   @Transactional(readOnly = true)
   public List<Color> colors() {
     return colors.findAllByOrderByCodeAsc();
+  }
+
+  @Transactional
+  public Color updateColor(UUID id, String code, String name, String hexCode) {
+    Color color = colors.findById(id).orElseThrow(() -> notFound("Color"));
+    color.update(required(code, "code"), required(name, "name"), hexCode);
+    return colors.save(color);
+  }
+
+  @Transactional
+  public void deleteColor(UUID id) {
+    Color color = colors.findById(id).orElseThrow(() -> notFound("Color"));
+    if (variants.existsByColorId(id)) {
+      throw bad("No se puede eliminar un color usado por variantes");
+    }
+    colors.delete(color);
   }
 
   @Transactional
@@ -218,12 +282,29 @@ public class CatalogService {
 
   @Transactional
   public Warehouse warehouse(String n, String code, String address) {
-    return warehouses.save(new Warehouse(required(n, "name"), required(code, "code"), address));
+    String normalizedCode = required(code, "code");
+    if (warehouses.existsByCodeIgnoreCase(normalizedCode)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Ya existe un almacén con el código indicado");
+    }
+    return warehouses.save(new Warehouse(required(n, "name"), normalizedCode, trimToNull(address)));
   }
 
   @Transactional(readOnly = true)
   public List<Warehouse> warehouses() {
     return warehouses.findAllByOrderByNameAsc();
+  }
+
+  @Transactional
+  public Warehouse updateWarehouse(UUID id, String n, String code, String address) {
+    String normalizedCode = required(code, "code");
+    Warehouse warehouse = find(warehouses, id);
+    if (warehouses.existsByCodeIgnoreCaseAndIdNot(normalizedCode, id)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Ya existe un almacén con el código indicado");
+    }
+    warehouse.update(required(n, "name"), normalizedCode, trimToNull(address));
+    return warehouses.save(warehouse);
   }
 
   @Transactional
@@ -261,8 +342,16 @@ public class CatalogService {
     return s.trim();
   }
 
+  private String trimToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
+  }
+
   private ResponseStatusException bad(String m) {
     return new ResponseStatusException(HttpStatus.BAD_REQUEST, m);
+  }
+
+  private ResponseStatusException notFound(String resource) {
+    return new ResponseStatusException(HttpStatus.NOT_FOUND, resource + " no encontrado");
   }
 
   private <T> T find(org.springframework.data.jpa.repository.JpaRepository<T, UUID> r, UUID id) {
