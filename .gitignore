@@ -21,4 +21,5 @@ Thumbs.db
 
 # Project documentation and local API tooling
 /*.md
+ARQUITECTURA_BASE_DE_DATOS.md
 /docs/
