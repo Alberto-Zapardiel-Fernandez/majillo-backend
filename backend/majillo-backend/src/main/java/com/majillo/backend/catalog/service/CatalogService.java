@@ -38,6 +38,7 @@ public class CatalogService {
     @Transactional(readOnly=true) public List<Warehouse> warehouses(){return warehouses.findAllByOrderByNameAsc();}
     @Transactional public InventoryStock adjust(UUID w,UUID v,int delta,String reason,String reference){if(delta==0||reason==null||reason.isBlank())throw bad("delta distinto de cero y reason obligatorio");Warehouse wh=find(warehouses,w);ProductVariant pv=find(variants,v);InventoryStock current=stock.findByWarehouseIdAndVariantId(w,v).orElseGet(()->new InventoryStock(wh,pv,0));try{current.adjust(delta);}catch(IllegalArgumentException e){throw bad(e.getMessage());}InventoryStock saved=stock.save(current);movements.save(new InventoryMovement(wh,pv,delta,reason.trim(),reference));return saved;}
     @Transactional(readOnly=true) public List<InventoryMovement> movements(UUID w,UUID v){return movements.findAllByWarehouseIdAndVariantIdOrderByCreatedAtDesc(w,v);}
+    @Transactional(readOnly=true) public InventoryStock currentStock(UUID w,UUID v){return stock.findByWarehouseIdAndVariantId(w,v).orElseGet(()->new InventoryStock(find(warehouses,w),find(variants,v),0));}
     private String required(String s,String f){if(s==null||s.isBlank())throw bad(f+" es obligatorio");return s.trim();}
     private ResponseStatusException bad(String m){return new ResponseStatusException(HttpStatus.BAD_REQUEST,m);}
     private <T> T find(org.springframework.data.jpa.repository.JpaRepository<T,UUID> r,UUID id){return r.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Recurso no encontrado: "+id));}
