@@ -1,0 +1,25 @@
+package com.majillo.backend.repository;
+
+import com.majillo.backend.entity.Client;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+/** Acceso persistente a clientes. */
+public interface ClientRepository extends JpaRepository<Client, UUID> {
+
+  /**
+   * Busca clientes filtrando opcionalmente los inactivos.
+   *
+   * @param activeOnly si solo deben devolverse activos
+   * @return clientes ordenados por nombre
+   */
+  List<Client> findAllByActiveTrueOrderByNameAsc();
+
+  /**
+   * Busca todos los clientes ordenados por nombre.
+   *
+   * @return todos los clientes
+   */
+  List<Client> findAllByOrderByNameAsc();
+}
