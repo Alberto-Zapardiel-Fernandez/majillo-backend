@@ -9,35 +9,36 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/**
- * Adapta los usuarios persistidos al modelo de Spring Security.
- */
+/** Adapta los usuarios persistidos al modelo de Spring Security. */
 @Service
 public class DatabaseUserDetailsService implements UserDetailsService {
 
-    private final AppUserRepository userRepository;
+  private final AppUserRepository userRepository;
 
-    public DatabaseUserDetailsService(AppUserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+  public DatabaseUserDetailsService(AppUserRepository userRepository) {
+    this.userRepository = userRepository;
+  }
 
-    /**
-     * Carga un usuario por email.
-     *
-     * @param username email del usuario
-     * @return detalles de seguridad
-     * @throws UsernameNotFoundException si no existe
-     */
-    @Override
-    public UserDetails loadUserByUsername(String username) {
-        AppUser user = userRepository.findByEmailIgnoreCase(username.trim())
+  /**
+   * Carga un usuario por email.
+   *
+   * @param username email del usuario
+   * @return detalles de seguridad
+   * @throws UsernameNotFoundException si no existe
+   */
+  @Override
+  public UserDetails loadUserByUsername(String username) {
+    AppUser user =
+        userRepository
+            .findByEmailIgnoreCase(username.trim())
             .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
-        return User.withUsername(user.getEmail())
-            .password(user.getPasswordHash())
-            .authorities(user.getRoles().stream()
+    return User.withUsername(user.getEmail())
+        .password(user.getPasswordHash())
+        .authorities(
+            user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getCode()))
                 .toList())
-            .disabled(!user.isActive())
-            .build();
-    }
+        .disabled(!user.isActive())
+        .build();
+  }
 }
