@@ -315,6 +315,19 @@ paths:
   /products:
     post: {tags: [Catalog and inventory], operationId: createProduct, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductRequest'}}}}, responses: {'201': {description: Producto creado}}}
     get: {tags: [Catalog and inventory], operationId: listProducts, security: [{bearerAuth: []}], responses: {'200': {description: Productos}}}
+  /products/{productId}:
+    put: {tags: [Catalog and inventory], operationId: updateProduct, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductRequest'}}}}, responses: {'200': {description: Producto actualizado}}}
+  /products/{productId}/status:
+    patch: {tags: [Catalog and inventory], operationId: updateProductStatus, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProductStatusRequest'}}}}, responses: {'200': {description: Estado actualizado}}}
+  /products/{productId}/images:
+    get: {tags: [Catalog and inventory], operationId: listProductImages, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Imágenes del producto}}}
+    post: {tags: [Catalog and inventory], operationId: uploadProductImage, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {multipart/form-data: {schema: {type: object, required: [file], properties: {file: {type: string, format: binary}, altText: {type: string}}}}}}, responses: {'201': {description: Imagen subida}}}
+  /product-images/{imageId}:
+    delete: {tags: [Catalog and inventory], operationId: deleteProductImage, security: [{bearerAuth: []}], parameters: [{name: imageId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'204': {description: Imagen eliminada}}}
+  /product-images/{imageId}/primary:
+    post: {tags: [Catalog and inventory], operationId: setPrimaryProductImage, security: [{bearerAuth: []}], parameters: [{name: imageId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Imagen principal actualizada}}}
+  /products/{productId}/images/order:
+    put: {tags: [Catalog and inventory], operationId: reorderProductImages, security: [{bearerAuth: []}], parameters: [{name: productId, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ImageOrderRequest'}}}}, responses: {'200': {description: Orden actualizado}}}
   /variants:
     post: {tags: [Catalog and inventory], operationId: createVariant, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VariantRequest'}}}}, responses: {'201': {description: Variante creada}}}
   /products/{productId}/variants:
@@ -411,6 +424,9 @@ components:
     SizeRequest: {type: object, required: [code, name], properties: {code: {type: string}, name: {type: string}}}
     ColorRequest: {type: object, required: [code, name], properties: {code: {type: string}, name: {type: string}, hexCode: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}}}
     ProductRequest: {type: object, required: [name], properties: {name: {type: string}, reference: {type: string}, description: {type: string}, categoryId: {type: string, format: uuid}, brandId: {type: string, format: uuid}}}
+    ProductStatusRequest: {type: object, required: [active], properties: {active: {type: boolean}}}
+    ImageOrderRequest: {type: object, required: [imageIds], properties: {imageIds: {type: array, items: {type: string, format: uuid}}}}
+    ProductImage: {type: object, required: [id, publicUrl, sortOrder, primary, mimeType, fileSize], properties: {id: {type: string, format: uuid}, publicUrl: {type: string, format: uri}, altText: {type: string}, sortOrder: {type: integer}, primary: {type: boolean}, mimeType: {type: string}, fileSize: {type: integer, format: int64}}}
     VariantRequest: {type: object, required: [productId, sku], properties: {productId: {type: string, format: uuid}, sizeId: {type: string, format: uuid}, colorId: {type: string, format: uuid}, sku: {type: string}}}
     OfferRequest: {type: object, required: [supplierId, variantId, supplierSku, unitCost], properties: {supplierId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, supplierSku: {type: string}, unitCost: {type: number, minimum: 0}, currency: {type: string}}}
     WarehouseRequest: {type: object, required: [name, code], properties: {name: {type: string}, code: {type: string}, address: {type: string}}}

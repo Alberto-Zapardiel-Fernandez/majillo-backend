@@ -20,6 +20,7 @@ server:
 application:
   security:
     google-client-id: ${MAJILLO_GOOGLE_CLIENT_ID:}
+    allowed-origins: ${MAJILLO_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
     jwt:
       secret: ${MAJILLO_JWT_SECRET:}
       access-token-minutes: ${MAJILLO_ACCESS_TOKEN_MINUTES:10}
@@ -31,3 +32,7 @@ application:
     password: ${MAJILLO_BOOTSTRAP_ADMIN_PASSWORD:}
     first-name: ${MAJILLO_BOOTSTRAP_ADMIN_FIRST_NAME:}
     last-name: ${MAJILLO_BOOTSTRAP_ADMIN_LAST_NAME:}
+  storage:
+    supabase-url: ${SUPABASE_URL:}
+    supabase-service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    product-images-bucket: ${SUPABASE_PRODUCT_IMAGES_BUCKET:product-images}
