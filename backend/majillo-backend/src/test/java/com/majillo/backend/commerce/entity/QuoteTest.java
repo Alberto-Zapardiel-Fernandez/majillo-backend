@@ -1,20 +1,21 @@
-package com.majillo.backend.commerce.entity;
+package com.majillo.backend.entity;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-class QuoteTest {
-    @Test
-    void allowsDraftToSentAndSentToAccepted() {
-        Quote quote = new Quote(null);
-        quote.transition(QuoteStatus.SENT);
-        quote.transition(QuoteStatus.ACCEPTED);
-        assertEquals(QuoteStatus.ACCEPTED, quote.getStatus());
-    }
+import org.junit.jupiter.api.Test;
 
-    @Test
-    void rejectsInvalidTransition() {
-        Quote quote = new Quote(null);
-        assertThrows(IllegalStateException.class, () -> quote.transition(QuoteStatus.ACCEPTED));
-    }
+class QuoteTest {
+  @Test
+  void allowsDraftToSentAndSentToAccepted() {
+    Quote quote = new Quote(null);
+    quote.transition(QuoteStatus.SENT);
+    quote.transition(QuoteStatus.ACCEPTED);
+    assertEquals(QuoteStatus.ACCEPTED, quote.getStatus());
+  }
+
+  @Test
+  void rejectsInvalidTransition() {
+    Quote quote = new Quote(null);
+    assertThrows(IllegalStateException.class, () -> quote.transition(QuoteStatus.ACCEPTED));
+  }
 }
