@@ -1,0 +1,124 @@
+# Majillo API - endpoints
+
+Contrato fuente: `backend/majillo-backend/src/main/resources/api/majillo-api.yml`.
+Base local: `http://localhost:8080/api/v1`.
+
+Todos los endpoints salvo health, documentación y autenticación requieren:
+
+```http
+Authorization: Bearer {{accessToken}}
+```
+
+| Módulo | Método | Ruta | Seguridad |
+|---|---|---|---|
+| Health | GET | `/health` | Público |
+| Auth | POST | `/auth/login` | Público |
+| Auth | POST | `/auth/refresh` | Cookie refresh |
+| Auth | POST | `/auth/logout` | Cookie refresh |
+| Auth | GET | `/auth/session` | Bearer |
+| Empresa | GET, PUT | `/company-settings` | Bearer (incluye perfil fiscal provisional) |
+| Clientes | GET, POST | `/clients` | Bearer |
+| Clientes | GET, PUT, DELETE | `/clients/{clientId}` | Bearer |
+| Proveedores | GET, POST | `/suppliers` | Bearer |
+| Proveedores | GET, PUT, DELETE | `/suppliers/{supplierId}` | Bearer |
+| Catálogo | GET, POST | `/categories`, `/brands`, `/sizes`, `/colors` | Bearer |
+| Productos | GET, POST | `/products` | Bearer |
+| Variantes | POST | `/variants` | Bearer |
+| Variantes | GET | `/products/{productId}/variants` | Bearer |
+| Ofertas | POST | `/supplier-offers` | Bearer |
+| Ofertas | GET | `/variants/{variantId}/supplier-offers` | Bearer |
+| Almacenes | GET, POST | `/warehouses` | Bearer |
+| Stock | GET | `/warehouses/{warehouseId}/variants/{variantId}/stock` | Bearer |
+| Stock | GET | `/warehouses/{warehouseId}/variants/{variantId}/stock-movements` | Bearer |
+| Stock | POST | `/stock/adjustments` | Bearer |
+| Compras | GET, POST | `/purchases` | Bearer |
+| Compras | GET | `/purchases/{id}` | Bearer |
+| Compras | POST | `/purchases/{id}/items` | Bearer |
+| Compras | GET | `/purchases/{id}/items` | Bearer |
+| Compras | DELETE | `/purchases/{id}/items/{itemId}` | Bearer |
+| Compras | POST | `/purchases/{id}/order` | Bearer |
+| Compras | POST | `/purchases/{id}/receive` | Bearer |
+| Compras | POST | `/purchases/{id}/archive` | Bearer |
+| Compras | POST | `/purchases/{id}/unarchive` | Bearer |
+| Reservas | POST | `/stock/reservations` | Bearer |
+| Pedidos | GET, POST | `/orders` | Bearer |
+| Pedidos | GET | `/orders/{id}` | Bearer |
+| Pedidos | POST | `/orders/{id}/items` | Bearer |
+| Pedidos | POST | `/orders/{id}/confirm` | Bearer |
+| Pedidos | POST | `/orders/{id}/cancel` | Bearer |
+| Pedidos | POST | `/orders/{id}/dispatch` | Bearer |
+| Presupuestos | GET, POST | `/quotes` | Bearer |
+| Presupuestos | GET | `/quotes/{id}` | Bearer |
+| Presupuestos | POST | `/quotes/{id}/items` | Bearer |
+| Presupuestos | POST | `/quotes/{id}/status` | Bearer |
+| Presupuestos | POST | `/quotes/{id}/convert-to-order?warehouseId={warehouseId}` | Bearer |
+| IVA | GET, POST | `/tax-rates` | Bearer (territorio y tipo fiscal preparados) |
+| Series | GET, POST | `/invoice-series` | Bearer |
+| Emisión | POST | `/invoices?seriesId={seriesId}&orderId={orderId}` | Bearer |
+| Facturas | GET | `/invoices` | Bearer |
+| Facturas | POST | `/invoices?seriesId={seriesId}&orderId={orderId}` | Bearer |
+| Facturas rectificativas | POST | `/invoices/{id}/rectify?seriesId={seriesId}` con JSON `{reason, mode, returnReference?, lines?}` | Bearer |
+| Devoluciones | GET | `/returns` | Bearer |
+| Crear devolución | POST | `/returns` con pedido, líneas devueltas y decisión `restock` | Bearer |
+| Recibir devolución | POST | `/returns/{id}/receive` | Bearer |
+| Facturas recibidas | GET, POST | `/supplier-invoices` | Bearer |
+| Abonos de proveedor | POST | `/supplier-invoices/{id}/rectify` | Bearer |
+| Pagos de proveedor | GET, POST | `/supplier-invoices/{id}/payments` | Bearer |
+| Conciliar pago bancario | POST | `/supplier-payments/{id}/reconcile` | Bearer |
+| Justificantes de factura | GET, POST | `/supplier-invoices/{id}/attachments` multipart | Bearer |
+| Descargar justificante | GET | `/supplier-invoices/{id}/attachments/{attachmentId}/download` | Bearer; URL firmada 5 minutos |
+
+La configuración fiscal actual se expone dentro de `/company-settings`. La migración V15 prepara
+territorios `SPAIN_MAINLAND`, `CANARY_ISLANDS`, `EU` y `OUTSIDE_EU`, además de tipos VAT, IGIC,
+operación intracomunitaria y exportación. La emisión actual crea una factura numerada a partir de un pedido y conserva un snapshot fiscal
+de emisor, destinatario, líneas, bases, impuestos y total. Las facturas emitidas quedan bloqueadas
+para edición. La rectificación crea una nueva factura con importes inversos, permite seleccionar
+líneas y cantidades parciales, admite modos DIFFERENCE/PARTIAL/RETURN y referencia de devolución,
+manteniendo la original intacta. No hay envío real a AEAT.
+Las devoluciones operativas se registran primero como REQUESTED y, al recibirlas, pasan a RECEIVED.
+Solo las líneas marcadas con `restock=true` generan un movimiento de entrada de stock; la creación
+de una devolución no emite automáticamente una rectificativa fiscal.
+
+Las facturas recibidas se mantienen separadas de las facturas emitidas. Se registran con número
+externo del proveedor, fechas, proveedor, compra opcional, líneas, snapshot de importes e IVA.
+Una vez registradas no se editan; las correcciones futuras deberán representarse con el flujo
+correspondiente de abonos o documentos rectificativos de proveedor.
+Los abonos admiten líneas parciales y controlan que no se abone acumulativamente más cantidad
+de la facturada. Los pagos quedan registrados individualmente y actualizan el estado UNPAID,
+PARTIALLY_PAID o PAID sin permitir superar el saldo.
+Los pagos pueden marcarse como RECONCILED con la referencia de la operación bancaria.
+Los justificantes aceptan PDF, JPG y PNG, se guardan en un bucket privado de Supabase Storage
+y conservan nombre original, tipo, tamaño y hash SHA-256.
+La descarga nunca expone el bucket: el backend genera una URL firmada temporal.
+
+## Flujos principales
+
+### Compra y stock
+
+```text
+POST /purchases
+POST /purchases/{id}/items
+POST /purchases/{id}/order
+POST /purchases/{id}/receive
+GET  /warehouses/{warehouseId}/variants/{variantId}/stock
+```
+
+La recepción genera un movimiento `PURCHASE` positivo y aumenta el stock físico.
+
+### Pedido, reserva y despacho
+
+```text
+POST /orders
+POST /orders/{id}/items
+POST /orders/{id}/confirm
+POST /orders/{id}/dispatch
+```
+
+La confirmación reserva unidades sin reducir el stock físico. El despacho reduce el stock, genera un movimiento `DISPATCH` negativo y consume la reserva. La cancelación libera las reservas activas.
+
+### Autenticación
+
+1. Ejecutar login y guardar `accessToken`.
+2. Mantener la cookie HttpOnly de refresh.
+3. En el frontend, renovar el access token ante una expiración.
+4. Dejar login, refresh y logout sin Bearer manual.
