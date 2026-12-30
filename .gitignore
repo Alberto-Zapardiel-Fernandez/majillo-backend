@@ -20,10 +20,8 @@ Thumbs.db
 .DS_Store
 
 # Project documentation and local API tooling
-/*.md
-!/DECISIONES.md
-!/API_ENDPOINTS.md
-ARQUITECTURA_BASE_DE_DATOS.md
+# These files are working documents and must remain local.
+*.md
 /docs/
 
 # Local identity and OAuth credentials
