@@ -280,6 +280,16 @@ public class CommerceService {
     return orderItems.findAllByOrderId(orderId);
   }
 
+  /** Elimina una línea únicamente mientras el pedido siga siendo editable. */
+  @Transactional
+  public void deleteOrderItem(UUID orderId, UUID itemId) {
+    Order order = find(orders, orderId);
+    if (order.getStatus() != OrderStatus.DRAFT) throw bad("Solo se pueden eliminar líneas de un pedido DRAFT");
+    OrderItem item = find(orderItems, itemId);
+    if (!item.getOrder().getId().equals(orderId)) throw bad("Línea no perteneciente al pedido");
+    orderItems.delete(item);
+  }
+
   @Transactional
   public Order confirmOrder(UUID id) {
     Order o = find(orders, id);
