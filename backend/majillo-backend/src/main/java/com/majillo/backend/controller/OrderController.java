@@ -3,6 +3,8 @@ package com.majillo.backend.controller;
 import com.majillo.backend.api.generated.OrdersApi;
 import com.majillo.backend.service.CommerceService;
 import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -60,6 +62,13 @@ public class OrderController implements OrdersApi {
         .body(
             service.addOrderItem(
                 id, r.getVariantId(), r.getQuantity(), r.getUnitPrice(), r.getDiscount()));
+  }
+
+  @GetMapping("/orders/{id}/items")
+  @Override
+  public ResponseEntity<List<Object>> listOrderItems(
+      @PathVariable UUID id) {
+    return ResponseEntity.ok(new ArrayList<>(service.orderItems(id)));
   }
 
   @PostMapping("/orders/{id}/confirm")

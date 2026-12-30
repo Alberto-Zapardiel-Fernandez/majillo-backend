@@ -122,3 +122,4 @@ La confirmación reserva unidades sin reducir el stock físico. El despacho redu
 2. Mantener la cookie HttpOnly de refresh.
 3. En el frontend, renovar el access token ante una expiración.
 4. Dejar login, refresh y logout sin Bearer manual.
+- `GET /api/v1/orders/{id}/items`: líneas de un pedido, utilizadas para preparar devoluciones con cantidades validadas.

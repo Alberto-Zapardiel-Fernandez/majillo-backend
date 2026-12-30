@@ -273,6 +273,13 @@ public class CommerceService {
     return orderItems.save(new OrderItem(o, find(variants, variantId), quantity, price, discount));
   }
 
+  /** Devuelve las líneas asociadas a un pedido para operaciones posteriores. */
+  @Transactional(readOnly = true)
+  public List<OrderItem> orderItems(UUID orderId) {
+    find(orders, orderId);
+    return orderItems.findAllByOrderId(orderId);
+  }
+
   @Transactional
   public Order confirmOrder(UUID id) {
     Order o = find(orders, id);

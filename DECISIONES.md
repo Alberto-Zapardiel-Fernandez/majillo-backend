@@ -310,3 +310,4 @@ No se copiarán automáticamente sus decisiones de seguridad, configuración ni 
   accesibles.
 - Las etiquetas del detalle deben identificar explícitamente SKU, talla, color, precio, stock
   real, stock mínimo, almacén y proveedor.
+- **Devoluciones desde administración**: solo se pueden iniciar sobre pedidos `FULFILLED`. La interfaz carga sus líneas mediante `GET /orders/{id}/items`, limita la cantidad devuelta a la vendida y conserva por línea la decisión de reponer stock; la recepción sigue siendo un paso separado.

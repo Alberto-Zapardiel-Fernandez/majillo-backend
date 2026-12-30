@@ -77,6 +77,7 @@ Documento interno de seguimiento. No se publica en Git.
 - ✅ Detalle de factura imprimible y guardado como PDF desde el navegador.
 - ✅ Rectificación parcial desde la interfaz con selección de cantidades por línea.
 - ✅ Creación de abonos de proveedor desde la factura original con cantidades por línea.
+- ✅ Creación de devoluciones desde pedidos servidos con cantidades y reposición por línea.
 - ✅ Controles fiscales con estilos de tema compartidos.
 - ✅ Recepción de compras con `ReceivePurchaseRequest`, sin validación directa de `Map`.
 
@@ -91,7 +92,7 @@ Documento interno de seguimiento. No se publica en Git.
 - ❌ Implementar bases imponibles, desglose de IVA, exenciones y totales.
 - ✅ Implementar series, numeración correlativa y prevención de duplicados en backend.
 - ❌ Formalizar con asesoría los estados administrativos de anulaciones y abonos específicos.
-- ⚠️ Añadir formulario de creación de devoluciones y emisión de su rectificativa fiscal desde la interfaz.
+- ✅ Añadir formulario de creación de devoluciones desde pedido servido; la recepción mantiene la actualización de stock separada.
 - ✅ Generar vista imprimible/PDF de factura desde administración; queda pendiente PDF server-side con plantilla legal.
 - ❌ Añadir auditoría de cambios y bloqueo de facturas emitidas.
 
