@@ -1,0 +1,2 @@
+ALTER TABLE purchase_items
+    ADD COLUMN IF NOT EXISTS received_quantity INTEGER NOT NULL DEFAULT 0;

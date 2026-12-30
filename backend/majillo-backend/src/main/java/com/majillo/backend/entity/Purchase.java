@@ -13,9 +13,11 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /** Compra realizada a un proveedor. */
 @Getter
+@Setter
 @NoArgsConstructor
 @Entity
 @Table(name = "purchases")
@@ -40,6 +42,9 @@ public class Purchase {
   Instant receivedAt;
   String notes;
 
+  @Column(nullable = false)
+  boolean archived;
+
   public Purchase(Supplier s, Warehouse w) {
     supplier = s;
     warehouse = w;
@@ -52,10 +57,18 @@ public class Purchase {
     orderedAt = Instant.now();
   }
 
-  public void receive() {
-    if (status != PurchaseStatus.ORDERED)
-      throw new IllegalStateException("La compra debe estar ORDERED");
-    status = PurchaseStatus.RECEIVED;
+  public void recordReceipt(boolean complete) {
+    if (status != PurchaseStatus.ORDERED
+        && status != PurchaseStatus.PARTIALLY_RECEIVED
+        && status != PurchaseStatus.RECEIVED) {
+      throw new IllegalStateException("La compra no admite una recepción");
+    }
+    status = complete ? PurchaseStatus.RECEIVED : PurchaseStatus.PARTIALLY_RECEIVED;
     receivedAt = Instant.now();
+  }
+
+  /** Completes the legacy full-receipt transition. */
+  public void receive() {
+    recordReceipt(true);
   }
 }

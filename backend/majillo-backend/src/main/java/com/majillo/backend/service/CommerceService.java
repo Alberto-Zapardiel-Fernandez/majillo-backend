@@ -38,6 +38,7 @@ import com.majillo.backend.repository.TaxRateRepository;
 import com.majillo.backend.repository.WarehouseRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -108,13 +109,44 @@ public class CommerceService {
   }
 
   @Transactional
-  public PurchaseItem addPurchaseItem(UUID purchaseId, UUID offerId, int quantity) {
+  public PurchaseItem addPurchaseItem(
+      UUID purchaseId,
+      UUID offerId,
+      UUID variantId,
+      String description,
+      String supplierSku,
+      BigDecimal unitCost,
+      int quantity,
+      boolean internalUse,
+      boolean createProduct) {
     if (quantity <= 0) throw bad("quantity debe ser positiva");
     Purchase p = find(purchases, purchaseId);
     if (p.getStatus() != PurchaseStatus.DRAFT) throw bad("Compra no editable");
-    SupplierOffer o = find(offers, offerId);
-    if (!o.isActive()) throw bad("Oferta inactiva");
-    return purchaseItems.save(new PurchaseItem(p, o, quantity));
+    SupplierOffer o = offerId == null ? null : find(offers, offerId);
+    if (o != null && !o.isActive()) throw bad("Oferta inactiva");
+    ProductVariant v = variantId == null ? o == null ? null : o.getVariant() : find(variants, variantId);
+    BigDecimal cost = unitCost == null ? o == null ? null : o.getUnitCost() : unitCost;
+    if (cost == null || cost.signum() < 0) throw bad("unitCost debe ser válido");
+    if (v == null && (description == null || description.isBlank())) {
+      throw bad("La línea debe indicar una variante o una descripción");
+    }
+    return purchaseItems.save(
+        new PurchaseItem(p, o, v, description, supplierSku, cost, quantity, internalUse, createProduct));
+  }
+
+  @Transactional(readOnly = true)
+  public List<PurchaseItem> purchaseItems(UUID purchaseId) {
+    find(purchases, purchaseId);
+    return purchaseItems.findAllByPurchaseId(purchaseId);
+  }
+
+  @Transactional
+  public void deletePurchaseItem(UUID purchaseId, UUID itemId) {
+    Purchase purchase = find(purchases, purchaseId);
+    if (purchase.getStatus() != PurchaseStatus.DRAFT) throw bad("Compra no editable");
+    PurchaseItem item = find(purchaseItems, itemId);
+    if (!item.getPurchase().getId().equals(purchaseId)) throw bad("La línea no pertenece a la compra");
+    purchaseItems.delete(item);
   }
 
   @Transactional
@@ -131,27 +163,52 @@ public class CommerceService {
   }
 
   @Transactional
-  public Purchase receivePurchase(UUID id) {
+  public Purchase receivePurchase(UUID id, Map<String, Integer> requestedQuantities) {
     Purchase p = find(purchases, id);
-    for (PurchaseItem item : purchaseItems.findAllByPurchaseId(id)) {
-      InventoryStock st =
-          stocks
-              .findByWarehouseIdAndVariantId(
-                  p.getWarehouse().getId(), item.getOffer().getVariant().getId())
-              .orElseGet(
-                  () -> new InventoryStock(p.getWarehouse(), item.getOffer().getVariant(), 0));
-      st.adjust(item.getQuantity());
-      stocks.save(st);
-      movements.save(
-          new InventoryMovement(
-              p.getWarehouse(),
-              item.getOffer().getVariant(),
-              item.getQuantity(),
-              "PURCHASE",
-              id.toString()));
+    List<PurchaseItem> lines = purchaseItems.findAllByPurchaseId(id);
+    boolean complete = true;
+    for (PurchaseItem item : lines) {
+      Integer requested = requestedQuantities == null ? null : requestedQuantities.get(item.getId().toString());
+      int target = requested == null ? item.getQuantity() : requested;
+      if (target < 0 || target > item.getQuantity()) throw bad("La cantidad recibida no es válida");
+      int delta = target - item.getReceivedQuantity();
+      if (delta != 0 && !item.isInternalUse() && item.getVariant() != null) {
+        InventoryStock st =
+            stocks
+                .findByWarehouseIdAndVariantId(p.getWarehouse().getId(), item.getVariant().getId())
+                .orElseGet(() -> new InventoryStock(p.getWarehouse(), item.getVariant(), 0));
+        st.adjust(delta);
+        stocks.save(st);
+        movements.save(new InventoryMovement(
+            p.getWarehouse(), item.getVariant(), delta, "PURCHASE", id.toString()));
+      }
+
+      item.setReceivedQuantity(target);
+      if (target < item.getQuantity()) complete = false;
+      purchaseItems.save(item);
     }
-    p.receive();
+    try {
+      p.recordReceipt(complete);
+    } catch (IllegalStateException e) {
+      throw bad(e.getMessage());
+    }
     return purchases.save(p);
+  }
+
+  @Transactional
+  public Purchase archivePurchase(UUID id) {
+    Purchase purchase = find(purchases, id);
+    if (purchase.getStatus() != PurchaseStatus.RECEIVED)
+      throw bad("Solo se pueden archivar compras recibidas");
+    purchase.setArchived(true);
+    return purchases.save(purchase);
+  }
+
+  @Transactional
+  public Purchase unarchivePurchase(UUID id) {
+    Purchase purchase = find(purchases, id);
+    purchase.setArchived(false);
+    return purchases.save(purchase);
   }
 
   @Transactional

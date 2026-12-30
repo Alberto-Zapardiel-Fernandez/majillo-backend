@@ -138,7 +138,8 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
   Los proveedores se gestionan como partners independientes y sus ofertas se vinculan
   a las variantes de producto.
 - Stock físico y movimientos auditables por almacén y variante.
-- Compras con flujo `DRAFT -> ORDERED -> RECEIVED`; la recepción aumenta el stock.
+- Compras con flujo `DRAFT -> ORDERED -> PARTIALLY_RECEIVED -> RECEIVED`; cada recepción
+  actualiza únicamente las unidades realmente recibidas y aumenta el stock de forma incremental.
 - Pedidos con flujo `DRAFT -> CONFIRMED -> FULFILLED` o `CANCELLED`.
 - Confirmar un pedido reserva stock; despacharlo descuenta stock físico y consume la reserva.
 - Cancelar un pedido libera las reservas activas.
@@ -196,7 +197,7 @@ No se copiarán automáticamente sus decisiones de seguridad, configuración ni 
 - Stock dispone de consulta por almacén y variante, ajustes de cantidad, creación de almacenes
   y consulta de movimientos auditables.
 - Compras dispone de creación, selección de ofertas de proveedor, transición
-  `DRAFT -> ORDERED -> RECEIVED` y recepción que actualiza existencias.
+  `DRAFT -> ORDERED -> PARTIALLY_RECEIVED -> RECEIVED` y recepción ajustable por cantidades.
 - Pedidos dispone de creación, líneas, confirmación con reserva de stock, cancelación y despacho
   con descuento físico y consumo de reservas.
 - Las pantallas administrativas mantienen estados de carga, error y ausencia de datos y consumen
@@ -217,6 +218,23 @@ No se copiarán automáticamente sus decisiones de seguridad, configuración ni 
 - Las variantes nuevas pueden quitarse del formulario antes de guardar. Las variantes ya guardadas
   no se eliminan físicamente desde el formulario: se desactivan para conservar histórico, stock y
   trazabilidad.
+- Compras se mantiene como módulo independiente de Stock. Compras registra proveedor, almacén de
+  destino, líneas, cantidades, costes y estado; Stock refleja posteriormente los movimientos que
+  genera la recepción.
+- El flujo de compras es `DRAFT -> ORDERED -> PARTIALLY_RECEIVED -> RECEIVED`. Cada recepción
+  permite indicar las unidades recibidas por línea, actualiza las existencias por diferencia y crea
+  movimientos auditables con referencia a la compra. Una recepción ya marcada como completa puede
+  corregirse para reflejar faltantes, ajustando el stock y conservando la trazabilidad.
+- El coste de compra se conserva como dato de adquisición. El tratamiento fiscal del IVA de
+  compras no se calcula todavía en este módulo: se abordará junto con facturación, series fiscales
+  y requisitos legales.
+- Las líneas de compra no obligan a tener una oferta de proveedor previamente registrada. Una
+  línea puede referenciar una variante del catálogo o ser un artículo libre.
+- Las líneas libres distinguen entre uso interno y nuevo artículo para catálogo. El uso interno se
+  registra en la compra, pero no incrementa stock vendible. Un nuevo artículo puede iniciar la
+  creación de una ficha de producto con el nombre y la referencia de proveedor precargados.
+- `supplier_offers` queda reservado para la futura comparación de precios y condiciones; no es un
+  requisito para registrar una compra real.
 - El proveedor mostrado en la variante es referencial. La comparación de costes y condiciones de
   distintos proveedores se realizará mediante ofertas de proveedor en una sección independiente.
 - Las imágenes se seleccionan desde cada fila de variante para permitir preparar un producto con

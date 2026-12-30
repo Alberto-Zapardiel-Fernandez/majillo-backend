@@ -460,9 +460,16 @@ paths:
   /purchases/{id}:
     get: {tags: [Purchases], operationId: getPurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra encontrada, content: {application/json: {schema: {type: object}}}}, '404': {description: No encontrada}}}
   /purchases/{id}/items:
+    get: {tags: [Purchases], operationId: listPurchaseItems, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Líneas de compra, content: {application/json: {schema: {type: object}}}}}}
     post: {tags: [Purchases], operationId: addPurchaseItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PurchaseLine'}}}}, responses: {'201': {description: Línea añadida, content: {application/json: {schema: {type: object}}}}}}
+  /purchases/{id}/items/{itemId}:
+    delete: {tags: [Purchases], operationId: deletePurchaseItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: itemId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'204': {description: Línea eliminada}, '400': {description: Compra no editable}}}
   /purchases/{id}/receive:
-    post: {tags: [Purchases], operationId: receivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra recibida, content: {application/json: {schema: {type: object}}}}}}
+    post: {tags: [Purchases], operationId: receivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: false, content: {application/json: {schema: {type: object, additionalProperties: {type: integer, minimum: 0}}}}}, responses: {'200': {description: Recepción registrada, content: {application/json: {schema: {type: object}}}}}}
+  /purchases/{id}/archive:
+    post: {tags: [Purchases], operationId: archivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra archivada, content: {application/json: {schema: {type: object}}}}}}
+  /purchases/{id}/unarchive:
+    post: {tags: [Purchases], operationId: unarchivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra desarchivada, content: {application/json: {schema: {type: object}}}}}}
   /purchases/{id}/order:
     post: {tags: [Purchases], operationId: orderPurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra marcada como pedida, content: {application/json: {schema: {type: object}}}}, '400': {description: Estado inválido}}}
   /stock/reservations:
@@ -541,7 +548,7 @@ components:
     WarehouseRequest: {type: object, required: [name, code], properties: {name: {type: string}, code: {type: string}, address: {type: string}}}
     StockRequest: {type: object, required: [warehouseId, variantId, delta, reason], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, delta: {type: integer}, reason: {type: string}, reference: {type: string}}}
     PurchaseRequest: {type: object, required: [supplierId, warehouseId], properties: {supplierId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}
-    PurchaseLine: {type: object, required: [offerId, quantity], properties: {offerId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}}}
+    PurchaseLine: {type: object, required: [quantity], properties: {offerId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, description: {type: string, maxLength: 255}, supplierSku: {type: string, maxLength: 100}, unitCost: {type: number, minimum: 0}, quantity: {type: integer, minimum: 1}, receivedQuantity: {type: integer, minimum: 0}, internalUse: {type: boolean}, createProduct: {type: boolean}}}
     ReservationRequest: {type: object, required: [warehouseId, variantId, quantity], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, reference: {type: string}}}
     OrderRequest: {type: object, required: [warehouseId], properties: {clientId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}
     OrderLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
