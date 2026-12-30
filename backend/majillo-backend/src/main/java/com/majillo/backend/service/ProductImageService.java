@@ -2,6 +2,8 @@ package com.majillo.backend.service;
 
 import com.majillo.backend.entity.Product;
 import com.majillo.backend.entity.ProductImage;
+import com.majillo.backend.entity.Color;
+import com.majillo.backend.repository.ColorRepository;
 import com.majillo.backend.repository.ProductImageRepository;
 import com.majillo.backend.repository.ProductRepository;
 import jakarta.persistence.EntityManager;
@@ -30,6 +32,7 @@ public class ProductImageService {
 
   private final ProductRepository products;
   private final ProductImageRepository images;
+  private final ColorRepository colors;
   private final HttpClient httpClient;
   private final EntityManager entityManager;
   private final String supabaseUrl;
@@ -39,12 +42,14 @@ public class ProductImageService {
   public ProductImageService(
       ProductRepository products,
       ProductImageRepository images,
+      ColorRepository colors,
       EntityManager entityManager,
       @Value("${application.storage.supabase-url:}") String supabaseUrl,
       @Value("${application.storage.supabase-service-role-key:}") String serviceRoleKey,
       @Value("${application.storage.product-images-bucket:product-images}") String bucket) {
     this.products = products;
     this.images = images;
+    this.colors = colors;
     this.entityManager = entityManager;
     this.httpClient = HttpClient.newHttpClient();
     this.supabaseUrl = supabaseUrl.replaceAll("/$", "");
@@ -61,8 +66,10 @@ public class ProductImageService {
 
   /** Sube una imagen a Supabase y persiste sus metadatos. */
   @Transactional
-  public ProductImage upload(UUID productId, MultipartFile file, String altText) {
+  public ProductImage upload(UUID productId, MultipartFile file, String altText, UUID colorId) {
     Product product = requireProduct(productId);
+    Color color = colorId == null ? null : colors.findById(colorId).orElseThrow(
+        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Color no encontrado"));
     validateConfiguration();
     validateFile(file);
 
@@ -77,6 +84,7 @@ public class ProductImageService {
     return images.save(
         new ProductImage(
             product,
+            color,
             path,
             publicUrl,
             altText == null || altText.isBlank() ? product.getName() : altText.trim(),

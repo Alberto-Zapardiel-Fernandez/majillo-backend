@@ -26,6 +26,10 @@ public class ProductImage {
   @JoinColumn(name = "product_id", nullable = false)
   private Product product;
 
+  @ManyToOne(fetch = FetchType.EAGER)
+  @JoinColumn(name = "color_id")
+  private Color color;
+
   @Column(name = "storage_path", nullable = false, unique = true, length = 500)
   private String storagePath;
 
@@ -52,6 +56,7 @@ public class ProductImage {
 
   public ProductImage(
       Product product,
+      Color color,
       String storagePath,
       String publicUrl,
       String altText,
@@ -60,6 +65,7 @@ public class ProductImage {
       String mimeType,
       long fileSize) {
     this.product = product;
+    this.color = color;
     this.storagePath = storagePath;
     this.publicUrl = publicUrl;
     this.altText = altText;
@@ -80,4 +86,5 @@ public class ProductImage {
     }
     this.sortOrder = value;
   }
+
 }

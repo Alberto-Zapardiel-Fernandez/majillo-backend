@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -57,6 +58,8 @@ public class CatalogController implements CatalogApi {
       UUID id,
       String publicUrl,
       String altText,
+      UUID colorId,
+      String colorName,
       int sortOrder,
       boolean primary,
       String mimeType,
@@ -66,6 +69,8 @@ public class CatalogController implements CatalogApi {
           image.getId(),
           image.getPublicUrl(),
           image.getAltText(),
+          image.getColor() == null ? null : image.getColor().getId(),
+          image.getColor() == null ? null : image.getColor().getName(),
           image.getSortOrder(),
           image.isPrimary(),
           image.getMimeType(),
@@ -99,7 +104,16 @@ public class CatalogController implements CatalogApi {
       String notes) {}
 
   public record VariantRequest(
-      @NotNull UUID productId, UUID sizeId, UUID colorId, @NotBlank String sku) {}
+      @NotNull UUID productId,
+      UUID sizeId,
+      UUID colorId,
+      @NotBlank String sku,
+      @DecimalMin("0.00") BigDecimal salePrice,
+      @DecimalMin("0.00") @jakarta.validation.constraints.DecimalMax("100.00")
+          BigDecimal taxRate,
+      UUID supplierId,
+      UUID defaultWarehouseId,
+      @jakarta.validation.constraints.PositiveOrZero Integer stockMinimum) {}
 
   public record OfferRequest(
       @NotNull UUID supplierId,
@@ -290,9 +304,10 @@ public class CatalogController implements CatalogApi {
   @Override public ResponseEntity<Object> uploadProductImage(
       @PathVariable UUID productId,
       @RequestPart("file") MultipartFile file,
-      @RequestPart(value = "altText", required = false) String altText) {
+      @RequestParam(value = "altText", required = false) String altText,
+      @RequestParam(value = "colorId", required = false) UUID colorId) {
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ImageResponse.from(productImages.upload(productId, file, altText)));
+        .body(ImageResponse.from(productImages.upload(productId, file, altText, colorId)));
   }
 
   @DeleteMapping("/product-images/{imageId}")
@@ -318,12 +333,40 @@ public class CatalogController implements CatalogApi {
   @PostMapping("/variants")
   @Override public ResponseEntity<Object> createVariant(@Valid @RequestBody com.majillo.backend.api.dto.VariantRequest r) {
     return ResponseEntity.status(201)
-        .body(service.variant(r.getProductId(), r.getSizeId(), r.getColorId(), r.getSku()));
+        .body(service.variant(
+            r.getProductId(),
+            r.getSizeId(),
+            r.getColorId(),
+            r.getSku(),
+            r.getSalePrice(),
+            r.getTaxRate(),
+            r.getSupplierId(),
+            r.getDefaultWarehouseId(),
+            r.getStockMinimum() == null ? 0 : r.getStockMinimum(),
+            true));
   }
 
   @GetMapping("/products/{productId}/variants")
   @Override public ResponseEntity<Object> listVariants(@PathVariable UUID productId) {
     return ResponseEntity.ok(service.variants(productId));
+  }
+
+  @PutMapping("/variants/{variantId}")
+  @Override public ResponseEntity<Object> updateVariant(
+      @PathVariable UUID variantId,
+      @Valid @RequestBody com.majillo.backend.api.dto.VariantRequest r) {
+    return ResponseEntity.ok(service.updateVariant(
+        variantId,
+        r.getProductId(),
+        r.getSizeId(),
+        r.getColorId(),
+        r.getSku(),
+        r.getSalePrice(),
+        r.getTaxRate(),
+        r.getSupplierId(),
+        r.getDefaultWarehouseId(),
+        r.getStockMinimum() == null ? 0 : r.getStockMinimum(),
+        r.getActive() == null || r.getActive()));
   }
 
   @PostMapping("/supplier-offers")

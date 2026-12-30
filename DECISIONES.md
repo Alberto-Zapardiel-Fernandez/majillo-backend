@@ -1,0 +1,237 @@
+# Majillo - decisiones del proyecto
+
+## Estado
+
+Documento vivo del proyecto. Se actualiza cuando se valida una decisión funcional o técnica.
+
+## Control de versiones
+
+- Repositorio Git local inicializado en la raíz del proyecto.
+- Rama principal: `main`.
+- El backend se mantiene en `main` y los cambios funcionales se publican mediante commits de checkpoint.
+- La documentación de trabajo y la colección Postman permanecen fuera del repositorio mediante `.gitignore`.
+- Los secretos locales, artefactos de compilación y registros generados quedan fuera del control de versiones.
+
+## Objetivo
+
+Crear Majillo como una plataforma independiente para:
+
+- Web pública de la marca.
+- Gestión privada de clientes, catálogo, costes, presupuestos, pedidos, stock, pagos y facturación.
+
+No se mezclará código ni base de datos con Plantillero DTF Studio.
+
+## Arquitectura inicial acordada
+
+```text
+React + Vite + TypeScript
+              |
+              v
+Spring Boot REST API
+              |
+              v
+PostgreSQL local / PostgreSQL gestionado
+```
+
+- El frontend no accederá directamente a datos sensibles.
+- La API centralizará autenticación, autorización y reglas de negocio.
+- La API se versionará desde el principio, inicialmente bajo `/api/v1`.
+- La web pública y el panel privado tendrán layouts y permisos separados.
+
+## Tecnologías base
+
+- Java 21.
+- Spring Boot 4.2.1; el proyecto compila correctamente.
+- Spring Security.
+- PostgreSQL.
+- Flyway para migraciones.
+- React, Vite y TypeScript.
+- OpenAPI para documentar el contrato de la API.
+- Docker para el entorno local.
+
+Las versiones exactas se fijarán en los archivos de build al crear el proyecto y se validarán compilando.
+
+## Base de datos local
+
+- Se aprovechará el entorno PostgreSQL existente, sin reutilizar tablas del otro proyecto.
+- Majillo tiene una base de datos independiente llamada `majillo`.
+- Majillo usa un usuario técnico independiente llamado `majillo_app`.
+- La conexión local se verifica contra PostgreSQL 17 en `localhost:5432`.
+- Las migraciones serán la única fuente versionada de creación y modificación del esquema.
+- Hibernate no creará ni actualizará tablas automáticamente; se usará validación contra Flyway.
+- Las credenciales locales estarán fuera del código y de Git.
+- No se copiarán credenciales ni secretos de `club-oropesa`.
+
+## Seguridad mínima obligatoria
+
+- Contraseñas almacenadas únicamente con un algoritmo adaptativo seguro.
+- Se usará Argon2id para las contraseñas.
+- Se usará un access token de vida corta y refresh token rotatorio en cookie HttpOnly.
+- Los refresh tokens se almacenarán únicamente como hash y podrán revocarse.
+- Tokens con expiración corta, rotación y revocación o invalidación controlada.
+- Autorización por roles y permisos en backend, nunca solo en frontend.
+- Validación de entrada y respuestas de error uniformes.
+- CORS limitado a orígenes configurados.
+- En local se permiten `http://localhost:5173` y `http://127.0.0.1:5173`; en otros entornos se configura `MAJILLO_ALLOWED_ORIGINS` sin usar comodines.
+- Las imágenes de producto se almacenan en Supabase Storage y solo sus metadatos se guardan en PostgreSQL.
+- El backend sube y elimina imágenes usando la service-role key, que solo puede existir en la configuración local/servidor y nunca en el frontend.
+- El bucket inicial será `product-images`; deberá ser público para que el futuro catálogo pueda mostrar sus URLs públicas, mientras que las operaciones de escritura permanecen protegidas por el backend.
+- Protección contra fuerza bruta en autenticación.
+- Secretos mediante variables de entorno o gestor de secretos.
+- Auditoría de acciones sensibles.
+- Logs sin contraseñas, tokens ni datos innecesarios.
+- HTTPS obligatorio fuera del entorno local.
+- Pruebas específicas para autenticación, autorización y acceso indebido.
+
+## Web pública inicial
+
+Se creará la estructura definitiva de rutas, aunque el contenido inicial sea reducido:
+
+- Inicio.
+- Servicios.
+- Catálogo.
+- Presupuestos.
+- Galería.
+- Sobre Majillo.
+- Contacto.
+- Preguntas frecuentes.
+- Privacidad, cookies y aviso legal.
+
+Inicialmente será una landing informativa, no una tienda online.
+
+## Panel privado inicial
+
+La navegación se preparará para:
+
+- Dashboard.
+- Clientes.
+- Catálogo.
+- Proveedores.
+- Costes.
+- Presupuestos.
+- Pedidos.
+- Stock.
+- Compras.
+- Pagos.
+- Facturación.
+- Documentos.
+- Configuración.
+- Usuarios y permisos.
+
+Las pantallas podrán empezar vacías, pero tendrán estados reales de carga, error y ausencia de datos. No se usarán datos falsos permanentes.
+
+El panel será responsive y mobile-first. Las operaciones de catálogo, stock, compras y pedidos deberán poder realizarse cómodamente desde un teléfono, con tablas adaptadas a tarjetas y controles táctiles.
+
+## Estado actual del backend
+
+- Autenticación JWT con access token corto y refresh token rotatorio en cookie HttpOnly.
+- El login por email y contraseña usa la cuenta administradora de bootstrap configurada localmente.
+- Google OAuth valida el ID token, reutiliza el usuario por email y crea cuentas nuevas con rol `USER`.
+- Una cuenta Google puede ser administradora si su email coincide con `MAJILLO_BOOTSTRAP_ADMIN_EMAIL`; el bootstrap asigna `ADMIN` también si ese usuario ya existía.
+- Google nunca asigna `ADMIN` por sí solo a una cuenta cuyo email no esté configurado como administrador.
+- En local, los secretos se mantienen en `config/majillo.local.properties`, fuera de Git, y Spring Boot los carga mediante `spring.config.additional-location`.
+- IntelliJ debe pasar `--spring.profiles.active=local --spring.config.additional-location=optional:file:../../config/majillo.local.properties` como argumentos del programa cuando el directorio de trabajo sea `backend/majillo-backend`.
+- Catálogo normalizado: productos, variantes, tallas, colores, categorías y marcas.
+- Ofertas por proveedor con SKU, coste y moneda propios.
+- Los almacenes representan ubicaciones físicas controladas por Majillo
+  (almacén propio, taller, oficina o futura ubicación logística), no proveedores.
+  Los proveedores se gestionan como partners independientes y sus ofertas se vinculan
+  a las variantes de producto.
+- Stock físico y movimientos auditables por almacén y variante.
+- Compras con flujo `DRAFT -> ORDERED -> RECEIVED`; la recepción aumenta el stock.
+- Pedidos con flujo `DRAFT -> CONFIRMED -> FULFILLED` o `CANCELLED`.
+- Confirmar un pedido reserva stock; despacharlo descuenta stock físico y consume la reserva.
+- Cancelar un pedido libera las reservas activas.
+- Presupuestos convertibles en pedidos.
+- IVA configurable, series de facturación y emisión de facturas base.
+- OpenAPI es el contrato fuente de la API versionada bajo `/api/v1`.
+- El backend Java se formatea de manera uniforme con Google Java Format.
+- Los imports Java son explícitos; no se permiten imports wildcard.
+- Lombok se usa para reducir código repetitivo sin exponer setters indiscriminados.
+  Los mutadores que representan reglas de negocio permanecen como métodos de dominio.
+- La suite de pruebas del backend se valida con JDK 21 mediante `mvnw clean test`.
+
+## Referencia revisada
+
+`club-oropesa` aporta ideas reutilizables:
+
+- Organización frontend/backend separada.
+- Spring Boot con Java 25.
+- PostgreSQL en Docker.
+- Flyway.
+- OpenAPI.
+- API REST versionada.
+- React con Vite y Tailwind.
+
+No se copiarán automáticamente sus decisiones de seguridad, configuración ni modelo de datos. Se revisarán y adaptarán a Majillo.
+
+## Pendientes posteriores
+
+- Completar roles y permisos finos.
+- Añadir facturación fiscal conforme a los requisitos legales aplicables.
+- Añadir pagos, tienda pública y promociones cuando el negocio esté preparado.
+- Definir almacenamiento de imágenes y documentos.
+- Definir despliegue, copias de seguridad y observabilidad.
+- Definir identidad visual definitiva de Majillo.
+
+## Primer administrador
+
+- Se creará mediante configuración local controlada, sin registro público.
+- Los datos identificativos se mantienen fuera de la documentación versionada.
+- La contraseña será introducida localmente y nunca se compartirá por chat.
+- Para usar también Google como acceso administrativo, `MAJILLO_BOOTSTRAP_ADMIN_EMAIL` debe ser exactamente el mismo email verificado de la cuenta Google administradora.
+- El inicio de sesión con email y el inicio de sesión con Google son dos métodos de autenticación distintos, pero convergen en el mismo usuario Majillo cuando utilizan el mismo email normalizado.
+
+## Estado actual del frontend
+
+- La web pública y el login usan layouts separados del área privada.
+- El login está centrado en una tarjeta única responsive con email, contraseña y Google.
+- El panel administrativo exige sesión válida y rol `ADMIN` tanto en frontend como en backend.
+- El dashboard ya consume los endpoints reales de productos, pedidos, compras y almacenes.
+- Catálogo dispone de creación de productos y subida de imágenes a Supabase Storage.
+- Productos dispone de ficha de gestión con clasificación, proveedor principal, coste sin IVA,
+  precio base, IVA, stock mínimo, notas, imágenes, edición, activación/desactivación y filtros.
+- Catálogo es una vista visual separada de los productos activos; no sustituye la pantalla
+  interna de gestión de Productos.
+- Stock dispone de consulta por almacén y variante, ajustes de cantidad, creación de almacenes
+  y consulta de movimientos auditables.
+- Compras dispone de creación, selección de ofertas de proveedor, transición
+  `DRAFT -> ORDERED -> RECEIVED` y recepción que actualiza existencias.
+- Pedidos dispone de creación, líneas, confirmación con reserva de stock, cancelación y despacho
+  con descuento físico y consumo de reservas.
+- Las pantallas administrativas mantienen estados de carga, error y ausencia de datos y consumen
+  exclusivamente los endpoints reales de la API.
+
+## Decisiones actuales de productos, variantes e imágenes
+
+- El producto base representa la identidad comercial: nombre, referencia, categoría, marca y
+  descripción.
+- Una variante representa una combinación vendible de talla y color. El SKU identifica la
+  variante y no debe confundirse con la talla, el color o el nombre del producto.
+- El precio, IVA, proveedor informativo, almacén predeterminado y stock mínimo pertenecen a la
+  variante. Cambiar el nombre o la referencia crea un producto distinto; cambiar talla o color
+  crea una variante del mismo producto.
+- El stock real pertenece a una variante y a un almacén. El stock mínimo solo sirve para alertas
+  y no sustituye a la existencia física. Las entradas y salidas posteriores se registran mediante
+  movimientos auditables.
+- Las variantes nuevas pueden quitarse del formulario antes de guardar. Las variantes ya guardadas
+  no se eliminan físicamente desde el formulario: se desactivan para conservar histórico, stock y
+  trazabilidad.
+- El proveedor mostrado en la variante es referencial. La comparación de costes y condiciones de
+  distintos proveedores se realizará mediante ofertas de proveedor en una sección independiente.
+- Las imágenes se seleccionan desde cada fila de variante para permitir preparar un producto con
+  muchas variantes en una sola operación. En persistencia se asocian al producto y, cuando
+  procede, al color para que puedan reutilizarse entre tallas del mismo color.
+- Si varias variantes comparten color y archivo, el frontend evita subir duplicados durante el
+  guardado. El detalle del producto muestra la miniatura correspondiente junto a cada variante.
+
+## Responsive y detalle de producto
+
+- Los formularios y el detalle de producto deben ser utilizables en escritorio y móvil.
+- En escritorio, las variantes del detalle se distribuyen en dos columnas para aprovechar el
+  ancho disponible; en móvil pasan a una sola columna.
+- El popup de detalle tiene una altura limitada al viewport. La lista de variantes dispone de
+  scroll interno, mientras que el fondo queda bloqueado y la cabecera y las acciones permanecen
+  accesibles.
+- Las etiquetas del detalle deben identificar explícitamente SKU, talla, color, precio, stock
+  real, stock mínimo, almacén y proveedor.

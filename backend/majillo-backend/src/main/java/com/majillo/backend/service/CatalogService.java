@@ -248,18 +248,76 @@ public class CatalogService {
   }
 
   @Transactional
-  public ProductVariant variant(UUID p, UUID s, UUID c, String sku) {
+  public ProductVariant variant(
+      UUID p,
+      UUID s,
+      UUID c,
+      String sku,
+      BigDecimal salePrice,
+      BigDecimal taxRate,
+      UUID supplierId,
+      UUID defaultWarehouseId,
+      int stockMinimum,
+      boolean active) {
+    if (salePrice != null && salePrice.signum() < 0) {
+      throw bad("salePrice debe ser >= 0");
+    }
+    if (taxRate != null && (taxRate.signum() < 0 || taxRate.compareTo(BigDecimal.valueOf(100)) > 0)) {
+      throw bad("taxRate debe estar entre 0 y 100");
+    }
     return variants.save(
         new ProductVariant(
             find(products, p),
             s == null ? null : find(sizes, s),
             c == null ? null : find(colors, c),
-            required(sku, "sku")));
+            required(sku, "sku"),
+            salePrice,
+            taxRate,
+            supplierId == null ? null : find(suppliers, supplierId),
+            defaultWarehouseId == null ? null : find(warehouses, defaultWarehouseId),
+            stockMinimum,
+            true));
   }
 
   @Transactional(readOnly = true)
   public List<ProductVariant> variants(UUID p) {
     return variants.findAllByProductId(p);
+  }
+
+  @Transactional
+  public ProductVariant updateVariant(
+      UUID id,
+      UUID productId,
+      UUID sizeId,
+      UUID colorId,
+      String sku,
+      BigDecimal salePrice,
+      BigDecimal taxRate,
+      UUID supplierId,
+      UUID defaultWarehouseId,
+      int stockMinimum,
+      boolean active) {
+    ProductVariant variant = find(variants, id);
+    if (!variant.getProduct().getId().equals(productId)) {
+      throw bad("La variante no pertenece al producto indicado");
+    }
+    if (salePrice != null && salePrice.signum() < 0) {
+      throw bad("salePrice debe ser >= 0");
+    }
+    if (taxRate != null && (taxRate.signum() < 0 || taxRate.compareTo(BigDecimal.valueOf(100)) > 0)) {
+      throw bad("taxRate debe estar entre 0 y 100");
+    }
+    variant.update(
+        sizeId == null ? null : find(sizes, sizeId),
+        colorId == null ? null : find(colors, colorId),
+        required(sku, "sku"),
+        salePrice,
+        taxRate,
+        supplierId == null ? null : find(suppliers, supplierId),
+        defaultWarehouseId == null ? null : find(warehouses, defaultWarehouseId),
+        stockMinimum,
+        active);
+    return variants.save(variant);
   }
 
   @Transactional

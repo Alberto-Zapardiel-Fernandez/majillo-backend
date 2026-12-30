@@ -8,7 +8,6 @@ backend/.mvn/timing.properties
 backend/majillo-backend/.github/modernize/
 
 # Node
-frontend/
 frontend/node_modules/
 frontend/dist/
 
@@ -22,5 +21,11 @@ Thumbs.db
 
 # Project documentation and local API tooling
 /*.md
+!/DECISIONES.md
+!/API_ENDPOINTS.md
 ARQUITECTURA_BASE_DE_DATOS.md
 /docs/
+
+# Local identity and OAuth credentials
+client_secret_*.json
+Id Cliente Majillo.txt
