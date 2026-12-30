@@ -506,6 +506,127 @@ paths:
   /invoices:
     get: {tags: [Billing], operationId: listInvoices, security: [{bearerAuth: []}], responses: {'200': {description: Facturas, content: {application/json: {schema: {type: object}}}}}}
     post: {tags: [Billing], operationId: issueInvoice, security: [{bearerAuth: []}], parameters: [{name: seriesId, in: query, required: true, schema: {type: string, format: uuid}}, {name: orderId, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'201': {description: Factura numerada, content: {application/json: {schema: {type: object}}}}}}
+  /invoices/{id}/rectify:
+    post:
+      tags: [Billing]
+      operationId: rectifyInvoice
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: seriesId, in: query, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RectificationRequest'}
+      responses:
+        '201': {description: Factura rectificativa creada, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Factura no rectificable}
+  /returns:
+    post:
+      tags: [Returns]
+      operationId: createCustomerReturn
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerReturnRequest'}
+      responses:
+        '201': {description: Devolución registrada, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Devolución no válida}
+  /returns/{id}/receive:
+    post:
+      tags: [Returns]
+      operationId: receiveCustomerReturn
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Devolución recibida y stock ajustado, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Devolución no recibible}
+  /supplier-invoices:
+    get: {tags: [SupplierInvoices], operationId: listSupplierInvoices, security: [{bearerAuth: []}], responses: {'200': {description: Facturas recibidas, content: {application/json: {schema: {type: object}}}}}}
+    post:
+      tags: [SupplierInvoices]
+      operationId: createSupplierInvoice
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierInvoiceRequest'}
+      responses:
+        '201': {description: Factura recibida registrada, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Factura recibida no válida}
+  /supplier-invoices/{id}/rectify:
+    post:
+      tags: [SupplierInvoices]
+      operationId: rectifySupplierInvoice
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierRectificationRequest'}
+      responses:
+        '201': {description: Abono de proveedor registrado, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Rectificación no válida}
+  /supplier-invoices/{id}/payments:
+    get: {tags: [SupplierInvoices], operationId: listSupplierInvoicePayments, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pagos de factura recibida, content: {application/json: {schema: {type: object}}}}}}
+    post:
+      tags: [SupplierInvoices]
+      operationId: registerSupplierInvoicePayment
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierPaymentRequest'}
+      responses:
+        '201': {description: Pago registrado, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Pago no válido}
+  /supplier-payments/{id}/reconcile:
+    post:
+      tags: [SupplierInvoices]
+      operationId: reconcileSupplierPayment
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentReconciliationRequest'}
+      responses:
+        '200': {description: Pago conciliado, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Conciliación no válida}
+  /supplier-invoices/{id}/attachments:
+    get: {tags: [SupplierInvoices], operationId: listSupplierInvoiceAttachments, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Justificantes, content: {application/json: {schema: {type: object}}}}}}
+    post:
+      tags: [SupplierInvoices]
+      operationId: uploadSupplierInvoiceAttachment
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, documentType]
+              properties:
+                file: {type: string, format: binary}
+                documentType: {type: string, maxLength: 40}
+                paymentId: {type: string, format: uuid}
+      responses:
+        '201': {description: Justificante subido, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Documento no válido}
 components:
   parameters:
     ActiveOnly:
@@ -554,6 +675,101 @@ components:
     OrderLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
     TaxRequest: {type: object, required: [code, name, rate], properties: {code: {type: string}, name: {type: string}, rate: {type: number, minimum: 0, maximum: 100}}}
     SeriesRequest: {type: object, required: [code], properties: {code: {type: string}}}
+    RectificationRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}
+        mode: {type: string, enum: [DIFFERENCE, PARTIAL, RETURN], default: DIFFERENCE}
+        returnReference: {type: string, maxLength: 100}
+        lines:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/RectificationLine'}
+    RectificationLine:
+      type: object
+      required: [invoiceItemId, quantity]
+      properties:
+        invoiceItemId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+    CustomerReturnRequest:
+      type: object
+      required: [orderId, warehouseId, reason, items]
+      properties:
+        orderId: {type: string, format: uuid}
+        invoiceId: {type: string, format: uuid}
+        warehouseId: {type: string, format: uuid}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        reference: {type: string, maxLength: 100}
+        items:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/CustomerReturnLine'}
+    CustomerReturnLine:
+      type: object
+      required: [orderItemId, quantity, restock]
+      properties:
+        orderItemId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+        restock: {type: boolean}
+    SupplierInvoiceRequest:
+      type: object
+      required: [supplierId, invoiceNumber, issueDate, lines]
+      properties:
+        supplierId: {type: string, format: uuid}
+        purchaseId: {type: string, format: uuid}
+        invoiceNumber: {type: string, minLength: 1, maxLength: 100}
+        issueDate: {type: string, format: date}
+        operationDate: {type: string, format: date}
+        dueDate: {type: string, format: date}
+        currencyCode: {type: string, minLength: 3, maxLength: 3, default: EUR}
+        notes: {type: string}
+        lines:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/SupplierInvoiceLine'}
+    SupplierInvoiceLine:
+      type: object
+      required: [description, quantity, unitCost, taxRate]
+      properties:
+        description: {type: string, minLength: 1, maxLength: 500}
+        supplierSku: {type: string, maxLength: 100}
+        quantity: {type: integer, minimum: 1}
+        unitCost: {type: number, minimum: 0}
+        discount: {type: number, minimum: 0, default: 0}
+        taxRate: {type: number, minimum: 0, maximum: 100}
+    SupplierRectificationRequest:
+      type: object
+      required: [invoiceNumber, issueDate, reason, lines]
+      properties:
+        invoiceNumber: {type: string, minLength: 1, maxLength: 100}
+        issueDate: {type: string, format: date}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        lines:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/SupplierRectificationLine'}
+    SupplierRectificationLine:
+      type: object
+      required: [supplierInvoiceItemId, quantity]
+      properties:
+        supplierInvoiceItemId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+    SupplierPaymentRequest:
+      type: object
+      required: [amount, paymentDate]
+      properties:
+        amount: {type: number, exclusiveMinimum: 0}
+        paymentDate: {type: string, format: date}
+        reference: {type: string, maxLength: 100}
+        notes: {type: string}
+    PaymentReconciliationRequest:
+      type: object
+      required: [bankTransactionId]
+      properties:
+        bankTransactionId: {type: string, minLength: 1, maxLength: 150}
+        bankAccount: {type: string, maxLength: 100}
+        notes: {type: string}
     QuoteRequest: {type: object, properties: {clientId: {type: string, format: uuid}}}
     QuoteLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
     QuoteStatusRequest: {type: object, required: [status], properties: {status: {type: string, enum: [DRAFT, SENT, ACCEPTED, REJECTED, EXPIRED]}}}
@@ -617,6 +833,27 @@ components:
         logoPath:
           type: string
           maxLength: 1000
+        fiscalCountryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+          default: ES
+        fiscalTerritory:
+          type: string
+          enum: [SPAIN_MAINLAND, CANARY_ISLANDS, EU, OUTSIDE_EU]
+          default: SPAIN_MAINLAND
+        vatRegime:
+          type: string
+          maxLength: 50
+          default: GENERAL
+        fiscalProfileStatus:
+          type: string
+          enum: [PREPARATION, ACTIVE, BLOCKED]
+          default: PREPARATION
+        sifMode:
+          type: string
+          enum: [PREPARATION, VERIFACTU, NON_VERIFACTU]
+          default: PREPARATION
     CompanySettings:
       allOf:
         - $ref: '#/components/schemas/CompanySettingsRequest'

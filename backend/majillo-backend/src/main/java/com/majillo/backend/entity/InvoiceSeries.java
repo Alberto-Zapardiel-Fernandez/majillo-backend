@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import jakarta.persistence.Version;
 
 /** Serie correlativa utilizada para numerar facturas. */
 @Getter
@@ -25,6 +26,10 @@ public class InvoiceSeries {
 
   @Column(nullable = false)
   boolean active = true;
+
+  @Version
+  @Column(nullable = false)
+  long version;
 
   public InvoiceSeries(String c) {
     code = c;

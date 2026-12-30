@@ -1,0 +1,6 @@
+ALTER TABLE supplier_payments
+    ADD COLUMN IF NOT EXISTS reconciliation_status VARCHAR(30) NOT NULL DEFAULT 'UNRECONCILED',
+    ADD COLUMN IF NOT EXISTS bank_transaction_id VARCHAR(150),
+    ADD COLUMN IF NOT EXISTS bank_account VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS reconciled_at TIMESTAMP WITH TIME ZONE,
+    ADD COLUMN IF NOT EXISTS reconciliation_notes TEXT;

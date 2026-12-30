@@ -37,3 +37,4 @@ application:
     supabase-url: ${SUPABASE_URL:}
     supabase-service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
     product-images-bucket: ${SUPABASE_PRODUCT_IMAGES_BUCKET:product-images}
+    supplier-documents-bucket: ${SUPABASE_SUPPLIER_DOCUMENTS_BUCKET:supplier-documents}

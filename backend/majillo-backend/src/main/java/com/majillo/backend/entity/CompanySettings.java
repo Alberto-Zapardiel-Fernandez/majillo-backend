@@ -40,6 +40,21 @@ public class CompanySettings {
   @Column(name = "logo_path", length = 1000)
   private String logoPath;
 
+  @Column(name = "fiscal_country_code", nullable = false, length = 2)
+  private String fiscalCountryCode = "ES";
+
+  @Column(name = "fiscal_territory", nullable = false, length = 30)
+  private String fiscalTerritory = "SPAIN_MAINLAND";
+
+  @Column(name = "vat_regime", nullable = false, length = 50)
+  private String vatRegime = "GENERAL";
+
+  @Column(name = "fiscal_profile_status", nullable = false, length = 30)
+  private String fiscalProfileStatus = "PREPARATION";
+
+  @Column(name = "sif_mode", nullable = false, length = 30)
+  private String sifMode = "PREPARATION";
+
   protected CompanySettings() {}
 
   /**
@@ -90,6 +105,26 @@ public class CompanySettings {
     return logoPath;
   }
 
+  public String getFiscalCountryCode() {
+    return fiscalCountryCode;
+  }
+
+  public String getFiscalTerritory() {
+    return fiscalTerritory;
+  }
+
+  public String getVatRegime() {
+    return vatRegime;
+  }
+
+  public String getFiscalProfileStatus() {
+    return fiscalProfileStatus;
+  }
+
+  public String getSifMode() {
+    return sifMode;
+  }
+
   public void update(
       String legalName,
       String tradeName,
@@ -98,7 +133,12 @@ public class CompanySettings {
       String phone,
       String website,
       String address,
-      String logoPath) {
+      String logoPath,
+      String fiscalCountryCode,
+      String fiscalTerritory,
+      String vatRegime,
+      String fiscalProfileStatus,
+      String sifMode) {
     this.legalName = legalName;
     this.tradeName = tradeName;
     this.taxIdentifier = taxIdentifier;
@@ -107,5 +147,10 @@ public class CompanySettings {
     this.website = website;
     this.address = address;
     this.logoPath = logoPath;
+    this.fiscalCountryCode = fiscalCountryCode;
+    this.fiscalTerritory = fiscalTerritory;
+    this.vatRegime = vatRegime;
+    this.fiscalProfileStatus = fiscalProfileStatus;
+    this.sifMode = sifMode;
   }
 }

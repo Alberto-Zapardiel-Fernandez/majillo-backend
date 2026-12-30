@@ -58,7 +58,12 @@ public class CompanySettingsService {
         trimToNull(request.getPhone()),
         trimToNull(request.getWebsite()),
         trimToNull(request.getAddress()),
-        trimToNull(request.getLogoPath()));
+        trimToNull(request.getLogoPath()),
+        valueOrDefault(request.getFiscalCountryCode(), "ES"),
+        enumValueOrDefault(request.getFiscalTerritory(), "SPAIN_MAINLAND"),
+        valueOrDefault(request.getVatRegime(), "GENERAL"),
+        enumValueOrDefault(request.getFiscalProfileStatus(), "PREPARATION"),
+        enumValueOrDefault(request.getSifMode(), "PREPARATION"));
     return toResponse(repository.save(settings));
   }
 
@@ -72,11 +77,31 @@ public class CompanySettingsService {
         .phone(settings.getPhone())
         .website(settings.getWebsite())
         .address(settings.getAddress())
-        .logoPath(settings.getLogoPath());
+        .logoPath(settings.getLogoPath())
+        .fiscalCountryCode(settings.getFiscalCountryCode())
+        .fiscalTerritory(
+            com.majillo.backend.api.dto.CompanySettings.FiscalTerritoryEnum.fromValue(
+                settings.getFiscalTerritory()))
+        .vatRegime(settings.getVatRegime())
+        .fiscalProfileStatus(
+            com.majillo.backend.api.dto.CompanySettings.FiscalProfileStatusEnum.fromValue(
+                settings.getFiscalProfileStatus()))
+        .sifMode(
+            com.majillo.backend.api.dto.CompanySettings.SifModeEnum.fromValue(
+                settings.getSifMode()));
   }
 
   private String trimToNull(String value) {
     return value == null || value.isBlank() ? null : value.trim();
+  }
+
+  private String valueOrDefault(String value, String defaultValue) {
+    String normalized = trimToNull(value);
+    return normalized == null ? defaultValue : normalized;
+  }
+
+  private String enumValueOrDefault(Object value, String defaultValue) {
+    return value == null ? defaultValue : value.toString();
   }
 
   private String requireText(String value, String fieldName) {

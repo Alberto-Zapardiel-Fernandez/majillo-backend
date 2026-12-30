@@ -3,7 +3,11 @@ package com.majillo.backend.service;
 import com.majillo.backend.entity.InventoryMovement;
 import com.majillo.backend.entity.InventoryStock;
 import com.majillo.backend.entity.Invoice;
+import com.majillo.backend.entity.InvoiceItem;
 import com.majillo.backend.entity.InvoiceSeries;
+import com.majillo.backend.entity.CustomerReturn;
+import com.majillo.backend.entity.CustomerReturnItem;
+import com.majillo.backend.entity.CustomerReturnStatus;
 import com.majillo.backend.entity.Order;
 import com.majillo.backend.entity.OrderItem;
 import com.majillo.backend.entity.OrderStatus;
@@ -17,9 +21,17 @@ import com.majillo.backend.entity.QuoteStatus;
 import com.majillo.backend.entity.ReservationStatus;
 import com.majillo.backend.entity.StockReservation;
 import com.majillo.backend.entity.SupplierOffer;
+import com.majillo.backend.entity.SupplierInvoice;
+import com.majillo.backend.entity.SupplierInvoiceItem;
+import com.majillo.backend.entity.Supplier;
+import com.majillo.backend.entity.SupplierPayment;
+import com.majillo.backend.entity.PurchaseStatus;
 import com.majillo.backend.entity.TaxRate;
 import com.majillo.backend.entity.Warehouse;
+import com.majillo.backend.api.dto.RectificationLine;
 import com.majillo.backend.repository.ClientRepository;
+import com.majillo.backend.repository.CustomerReturnRepository;
+import com.majillo.backend.repository.CompanySettingsRepository;
 import com.majillo.backend.repository.InventoryMovementRepository;
 import com.majillo.backend.repository.InventoryStockRepository;
 import com.majillo.backend.repository.InvoiceRepository;
@@ -33,12 +45,18 @@ import com.majillo.backend.repository.QuoteItemRepository;
 import com.majillo.backend.repository.QuoteRepository;
 import com.majillo.backend.repository.ReservationRepository;
 import com.majillo.backend.repository.SupplierOfferRepository;
+import com.majillo.backend.repository.SupplierInvoiceRepository;
+import com.majillo.backend.repository.SupplierPaymentRepository;
 import com.majillo.backend.repository.SupplierRepository;
 import com.majillo.backend.repository.TaxRateRepository;
 import com.majillo.backend.repository.WarehouseRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -65,6 +83,10 @@ public class CommerceService {
   private final ClientRepository clients;
   private final QuoteRepository quotes;
   private final QuoteItemRepository quoteItems;
+  private final CompanySettingsRepository companySettings;
+  private final CustomerReturnRepository customerReturns;
+  private final SupplierInvoiceRepository supplierInvoices;
+  private final SupplierPaymentRepository supplierPayments;
 
   public CommerceService(
       PurchaseRepository p,
@@ -83,7 +105,11 @@ public class CommerceService {
       InventoryMovementRepository m,
       ClientRepository c,
       QuoteRepository q,
-      QuoteItemRepository qi) {
+      QuoteItemRepository qi,
+      CompanySettingsRepository cs,
+      CustomerReturnRepository cr,
+      SupplierInvoiceRepository sir,
+      SupplierPaymentRepository spr) {
     purchases = p;
     purchaseItems = pi;
     reservations = r;
@@ -101,6 +127,10 @@ public class CommerceService {
     clients = c;
     quotes = q;
     quoteItems = qi;
+    companySettings = cs;
+    customerReturns = cr;
+    supplierInvoices = sir;
+    supplierPayments = spr;
   }
 
   @Transactional
@@ -386,12 +416,400 @@ public class CommerceService {
 
   @Transactional
   public Invoice issueInvoice(UUID seriesId, UUID orderId) {
-    InvoiceSeries s = find(series, seriesId);
+    InvoiceSeries s =
+        series
+            .findByIdForUpdate(seriesId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serie no encontrada"));
     if (!s.isActive()) throw bad("Serie inactiva");
     Order o = find(orders, orderId);
+    if (o.getStatus() == OrderStatus.CANCELLED)
+      throw bad("No se puede facturar un pedido cancelado");
+    com.majillo.backend.entity.CompanySettings company =
+        companySettings
+            .findById(com.majillo.backend.entity.CompanySettings.SINGLETON_ID)
+            .orElseThrow(() -> bad("La configuración fiscal de empresa no está inicializada"));
     Invoice invoice = new Invoice(s, o);
+    invoice.snapshotIssuer(
+        company.getLegalName(),
+        company.getTaxIdentifier(),
+        company.getAddress(),
+        company.getFiscalTerritory());
+    if (o.getClient() != null) {
+      invoice.snapshotRecipient(
+          o.getClient().getName(),
+          o.getClient().getCompanyName(),
+          o.getClient().getTaxIdentifier(),
+          o.getClient().getAddress());
+    }
+    for (OrderItem item : orderItems.findAllByOrderId(orderId)) {
+      BigDecimal taxRate =
+          o.getTaxRate() == null ? item.getVariant().getTaxRate() : o.getTaxRate().getRate();
+      invoice.addItem(
+          new InvoiceItem(
+              invoice,
+              item.getVariant().getProduct().getName(),
+              item.getVariant().getSku(),
+              item.getQuantity(),
+              item.getUnitPrice(),
+              item.getDiscount(),
+              taxRate));
+    }
     invoice.issue();
     return invoices.save(invoice);
+  }
+
+  @Transactional
+  public Invoice rectifyInvoice(
+      UUID seriesId,
+      UUID invoiceId,
+      String reason,
+      String mode,
+      String returnReference,
+      List<RectificationLine> requestedLines) {
+    InvoiceSeries s =
+        series
+            .findByIdForUpdate(seriesId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serie no encontrada"));
+    if (!s.isActive()) throw bad("Serie inactiva");
+    Invoice original = find(invoices, invoiceId);
+    if (original.getStatus() != com.majillo.backend.entity.InvoiceStatus.ISSUED)
+      throw bad("Solo se pueden rectificar facturas emitidas");
+    Invoice rectification = new Invoice(s, original.getOrder());
+    try {
+      rectification.markAsRectification(
+          original, reason, mode == null ? "DIFFERENCE" : mode, returnReference);
+      Map<UUID, Integer> quantities = requestedQuantities(original, requestedLines);
+      for (com.majillo.backend.entity.InvoiceItem item : original.getItems()) {
+        Integer quantity = quantities.get(item.getId());
+        if (quantity == null) continue;
+        int alreadyRectified = alreadyRectifiedQuantity(original, item);
+        if (quantity > item.getQuantity() - alreadyRectified)
+          throw bad("La cantidad rectificada supera la cantidad pendiente de la línea");
+        BigDecimal discount =
+            item.getDiscount()
+                .multiply(BigDecimal.valueOf(quantity))
+                .divide(BigDecimal.valueOf(item.getQuantity()), 2, RoundingMode.HALF_UP);
+        com.majillo.backend.entity.InvoiceItem rectificationItem =
+            new com.majillo.backend.entity.InvoiceItem(
+                rectification,
+                item.getDescription(),
+                item.getSku(),
+                quantity,
+                item.getUnitPrice(),
+                discount,
+                item.getTaxRate(),
+                (short) -1);
+        rectificationItem.setSourceInvoiceItem(item);
+        rectification.addRectificationItem(rectificationItem);
+      }
+
+      rectification.issue();
+      return invoices.save(rectification);
+    } catch (IllegalArgumentException | IllegalStateException e) {
+      throw bad(e.getMessage());
+    }
+  }
+
+  @Transactional
+  public CustomerReturn createCustomerReturn(
+      UUID orderId,
+      UUID invoiceId,
+      UUID warehouseId,
+      String reason,
+      String reference,
+      List<com.majillo.backend.api.dto.CustomerReturnLine> requestedLines) {
+    Order order = find(orders, orderId);
+    if (order.getStatus() != OrderStatus.FULFILLED)
+      throw bad("Solo se pueden devolver pedidos servidos");
+    Warehouse warehouse = find(warehouses, warehouseId);
+    if (!warehouse.getId().equals(order.getWarehouse().getId()))
+      throw bad("El almacén no coincide con el pedido");
+    if (reason == null || reason.isBlank()) throw bad("El motivo de devolución es obligatorio");
+    Invoice invoice = invoiceId == null ? null : find(invoices, invoiceId);
+    if (invoice != null
+        && (invoice.getOrder() == null || !orderId.equals(invoice.getOrder().getId())))
+      throw bad("La factura no pertenece al pedido");
+    if (requestedLines == null || requestedLines.isEmpty())
+      throw bad("La devolución debe incluir al menos una línea");
+
+    CustomerReturn customerReturn =
+        new CustomerReturn(order, invoice, warehouse, reason.trim(), normalize(reference));
+    Set<UUID> seen = new HashSet<>();
+    for (com.majillo.backend.api.dto.CustomerReturnLine line : requestedLines) {
+      if (line.getOrderItemId() == null
+          || line.getQuantity() == null
+          || line.getQuantity() <= 0
+          || !seen.add(line.getOrderItemId()))
+        throw bad("Línea de devolución no válida");
+      OrderItem orderItem =
+          orderItems
+              .findById(line.getOrderItemId())
+              .orElseThrow(() -> bad("La línea de pedido no existe"));
+      if (!orderId.equals(orderItem.getOrder().getId()))
+        throw bad("La línea no pertenece al pedido");
+      int alreadyReturned =
+          customerReturns.findAllByOrderId(orderId).stream()
+              .filter(existing -> existing.getStatus() != CustomerReturnStatus.REJECTED)
+              .flatMap(existing -> existing.getItems().stream())
+              .filter(item -> item.getOrderItem().getId().equals(orderItem.getId()))
+              .mapToInt(CustomerReturnItem::getQuantity)
+              .sum();
+      if (line.getQuantity() > orderItem.getQuantity() - alreadyReturned)
+        throw bad("La cantidad devuelta supera la cantidad pendiente");
+      customerReturn.addItem(
+          new CustomerReturnItem(
+              customerReturn, orderItem, line.getQuantity(), Boolean.TRUE.equals(line.getRestock())));
+    }
+    return customerReturns.save(customerReturn);
+  }
+
+  @Transactional
+  public CustomerReturn receiveCustomerReturn(UUID returnId) {
+    CustomerReturn customerReturn = find(customerReturns, returnId);
+    if (customerReturn.getStatus() != CustomerReturnStatus.REQUESTED)
+      throw bad("Solo se puede recibir una devolución solicitada");
+    for (CustomerReturnItem item : customerReturn.getItems()) {
+      if (!item.isRestock()) continue;
+      InventoryStock stock =
+          stocks
+              .findByWarehouseIdAndVariantId(
+                  customerReturn.getWarehouse().getId(), item.getOrderItem().getVariant().getId())
+              .orElseGet(
+                  () ->
+                      new InventoryStock(
+                          customerReturn.getWarehouse(), item.getOrderItem().getVariant(), 0));
+      stock.adjust(item.getQuantity());
+      stocks.save(stock);
+      movements.save(
+          new InventoryMovement(
+              customerReturn.getWarehouse(),
+              item.getOrderItem().getVariant(),
+              item.getQuantity(),
+              "CUSTOMER_RETURN",
+              customerReturn.getId().toString()));
+      item.markStockAdjusted();
+    }
+    customerReturn.receive();
+    return customerReturns.save(customerReturn);
+  }
+
+  private String normalize(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
+  }
+
+  @Transactional(readOnly = true)
+  public List<SupplierInvoice> supplierInvoices() {
+    return supplierInvoices.findAll();
+  }
+
+  @Transactional
+  public SupplierInvoice createSupplierInvoice(
+      UUID supplierId,
+      UUID purchaseId,
+      String invoiceNumber,
+      java.time.LocalDate issueDate,
+      java.time.LocalDate operationDate,
+      java.time.LocalDate dueDate,
+      String currencyCode,
+      String notes,
+      List<com.majillo.backend.api.dto.SupplierInvoiceLine> requestedLines) {
+    Supplier supplier = find(suppliers, supplierId);
+    if (invoiceNumber == null || invoiceNumber.isBlank())
+      throw bad("El número de factura del proveedor es obligatorio");
+    if (issueDate == null) throw bad("La fecha de factura es obligatoria");
+    if (requestedLines == null || requestedLines.isEmpty())
+      throw bad("La factura debe incluir al menos una línea");
+    if (supplierInvoices.existsBySupplierIdAndSupplierInvoiceNumber(
+        supplierId, invoiceNumber.trim()))
+      throw bad("Ya existe una factura con ese número para el proveedor");
+
+    Purchase purchase = purchaseId == null ? null : find(purchases, purchaseId);
+    if (purchase != null) {
+      if (!supplierId.equals(purchase.getSupplier().getId()))
+        throw bad("La compra no pertenece al proveedor");
+      if (purchase.getStatus() == PurchaseStatus.DRAFT
+          || purchase.getStatus() == PurchaseStatus.CANCELLED)
+        throw bad("La compra no está disponible para asociar una factura");
+    }
+    SupplierInvoice invoice =
+        new SupplierInvoice(
+            supplier,
+            purchase,
+            invoiceNumber.trim(),
+            issueDate,
+            operationDate,
+            dueDate,
+            currencyCode == null || currencyCode.isBlank() ? "EUR" : currencyCode.trim().toUpperCase(),
+            normalize(notes));
+    for (com.majillo.backend.api.dto.SupplierInvoiceLine line : requestedLines) {
+      invoice.addItem(
+          new SupplierInvoiceItem(
+              invoice,
+              line.getDescription(),
+              line.getSupplierSku(),
+              line.getQuantity(),
+              line.getUnitCost(),
+              line.getDiscount() == null ? BigDecimal.ZERO : line.getDiscount(),
+              line.getTaxRate()));
+    }
+    invoice.record();
+    return supplierInvoices.save(invoice);
+  }
+
+  @Transactional
+  public SupplierInvoice rectifySupplierInvoice(
+      UUID invoiceId,
+      String invoiceNumber,
+      java.time.LocalDate issueDate,
+      String reason,
+      List<com.majillo.backend.api.dto.SupplierRectificationLine> requestedLines) {
+    SupplierInvoice original = find(supplierInvoices, invoiceId);
+    if (invoiceNumber == null || invoiceNumber.isBlank() || issueDate == null)
+      throw bad("Número y fecha del abono son obligatorios");
+    if (supplierInvoices.existsBySupplierIdAndSupplierInvoiceNumber(
+        original.getSupplier().getId(), invoiceNumber.trim()))
+      throw bad("Ya existe una factura con ese número para el proveedor");
+    if (requestedLines == null || requestedLines.isEmpty())
+      throw bad("El abono debe incluir al menos una línea");
+
+    SupplierInvoice creditNote =
+        new SupplierInvoice(
+            original.getSupplier(),
+            original.getPurchase(),
+            invoiceNumber.trim(),
+            issueDate,
+            original.getOperationDate(),
+            null,
+            original.getCurrencyCode(),
+            null);
+    try {
+      creditNote.markAsCreditNote(original, reason);
+      Set<UUID> seen = new HashSet<>();
+      for (com.majillo.backend.api.dto.SupplierRectificationLine line : requestedLines) {
+        if (line.getSupplierInvoiceItemId() == null
+            || line.getQuantity() == null
+            || line.getQuantity() <= 0
+            || !seen.add(line.getSupplierInvoiceItemId()))
+          throw bad("Línea de abono no válida");
+        SupplierInvoiceItem originalItem =
+            original.getItems().stream()
+                .filter(item -> item.getId().equals(line.getSupplierInvoiceItemId()))
+                .findFirst()
+                .orElseThrow(() -> bad("La línea no pertenece a la factura original"));
+        int alreadyCredited =
+            supplierInvoices.findAllByRectifiedInvoiceId(original.getId()).stream()
+                .flatMap(invoice -> invoice.getItems().stream())
+                .filter(
+                    item ->
+                        item.getSourceInvoiceItem() != null
+                            && originalItem
+                                .getId()
+                                .equals(item.getSourceInvoiceItem().getId()))
+                .mapToInt(SupplierInvoiceItem::getQuantity)
+                .sum();
+        if (line.getQuantity() > originalItem.getQuantity() - alreadyCredited)
+          throw bad("La cantidad abonada supera la cantidad pendiente");
+        BigDecimal discount =
+            originalItem
+                .getDiscount()
+                .multiply(BigDecimal.valueOf(line.getQuantity()))
+                .divide(
+                    BigDecimal.valueOf(originalItem.getQuantity()), 2, RoundingMode.HALF_UP);
+        SupplierInvoiceItem creditLine =
+            new SupplierInvoiceItem(
+                creditNote,
+                originalItem.getDescription(),
+                originalItem.getSupplierSku(),
+                line.getQuantity(),
+                originalItem.getUnitCost(),
+                discount,
+                originalItem.getTaxRate(),
+                (short) -1);
+        creditLine.setSourceInvoiceItem(originalItem);
+        creditNote.addItem(creditLine);
+      }
+      creditNote.record();
+      return supplierInvoices.save(creditNote);
+    } catch (IllegalArgumentException | IllegalStateException e) {
+      throw bad(e.getMessage());
+    }
+  }
+
+  @Transactional(readOnly = true)
+  public List<SupplierPayment> supplierInvoicePayments(UUID invoiceId) {
+    find(supplierInvoices, invoiceId);
+    return supplierPayments.findAllBySupplierInvoiceId(invoiceId);
+  }
+
+  @Transactional
+  public SupplierPayment registerSupplierInvoicePayment(
+      UUID invoiceId,
+      BigDecimal amount,
+      java.time.LocalDate paymentDate,
+      String reference,
+      String notes) {
+    SupplierInvoice invoice = find(supplierInvoices, invoiceId);
+    try {
+      invoice.registerPayment(amount);
+      SupplierPayment payment =
+          new SupplierPayment(invoice, amount, paymentDate, normalize(reference), normalize(notes));
+      SupplierPayment saved = supplierPayments.save(payment);
+      supplierInvoices.save(invoice);
+      return saved;
+    } catch (IllegalArgumentException | IllegalStateException e) {
+      throw bad(e.getMessage());
+    }
+
+  }
+
+  @Transactional
+  public SupplierPayment reconcileSupplierPayment(
+      UUID paymentId, String bankTransactionId, String bankAccount, String notes) {
+    SupplierPayment payment = find(supplierPayments, paymentId);
+    try {
+      payment.reconcile(bankTransactionId, bankAccount, notes);
+      return supplierPayments.save(payment);
+    } catch (IllegalArgumentException exception) {
+      throw bad(exception.getMessage());
+    }
+  }
+
+  private int alreadyRectifiedQuantity(
+      Invoice original, com.majillo.backend.entity.InvoiceItem item) {
+    return invoices.findAllByRectifiedInvoiceId(original.getId()).stream()
+        .flatMap(invoice -> invoice.getItems().stream())
+        .filter(
+            rectifiedItem ->
+                rectifiedItem.getSourceInvoiceItem() != null
+                    && item.getId().equals(rectifiedItem.getSourceInvoiceItem().getId()))
+        .mapToInt(com.majillo.backend.entity.InvoiceItem::getQuantity)
+        .sum();
+  }
+
+  private Map<UUID, Integer> requestedQuantities(
+      Invoice original, List<RectificationLine> requestedLines) {
+    Map<UUID, Integer> quantities = new HashMap<>();
+    if (requestedLines == null || requestedLines.isEmpty()) {
+      for (com.majillo.backend.entity.InvoiceItem item : original.getItems())
+        quantities.put(item.getId(), item.getQuantity());
+      return quantities;
+    }
+    Set<UUID> seen = new HashSet<>();
+    for (RectificationLine line : requestedLines) {
+      if (line.getInvoiceItemId() == null
+          || line.getQuantity() == null
+          || line.getQuantity() <= 0
+          || !seen.add(line.getInvoiceItemId())) throw bad("Línea de rectificación no válida");
+      com.majillo.backend.entity.InvoiceItem originalItem =
+          original.getItems().stream()
+              .filter(item -> item.getId().equals(line.getInvoiceItemId()))
+              .findFirst()
+              .orElseThrow(() -> bad("La línea no pertenece a la factura original"));
+      if (line.getQuantity() > originalItem.getQuantity())
+        throw bad("La cantidad rectificada supera la cantidad facturada");
+      quantities.put(line.getInvoiceItemId(), line.getQuantity());
+    }
+    return quantities;
   }
 
   @Transactional(readOnly = true)
