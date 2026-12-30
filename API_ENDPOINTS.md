@@ -75,6 +75,10 @@ de emisor, destinatario, líneas, bases, impuestos y total. Las facturas emitida
 para edición. La rectificación crea una nueva factura con importes inversos, permite seleccionar
 líneas y cantidades parciales, admite modos DIFFERENCE/PARTIAL/RETURN y referencia de devolución,
 manteniendo la original intacta. No hay envío real a AEAT.
+`GET /invoices` incluye las líneas fiscales necesarias para el detalle administrativo, pero no
+serializa las relaciones internas con pedido, serie o factura rectificada. El PDF actual se genera
+mediante impresión del detalle en el navegador; la generación server-side con plantilla fiscal queda
+pendiente.
 Las devoluciones operativas se registran primero como REQUESTED y, al recibirlas, pasan a RECEIVED.
 Solo las líneas marcadas con `restock=true` generan un movimiento de entrada de stock; la creación
 de una devolución no emite automáticamente una rectificativa fiscal.

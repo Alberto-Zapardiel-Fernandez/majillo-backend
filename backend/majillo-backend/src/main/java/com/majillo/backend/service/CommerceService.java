@@ -410,7 +410,7 @@ public class CommerceService {
 
   @Transactional(readOnly = true)
   public List<Invoice> invoices() {
-    return invoices.findAll();
+    return invoices.findAllByOrderByIssuedAtDesc();
   }
 
   @Transactional

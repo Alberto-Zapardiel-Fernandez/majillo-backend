@@ -1,5 +1,6 @@
 package com.majillo.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -30,6 +31,7 @@ public class Invoice {
 
   @ManyToOne(optional = false)
   @JoinColumn(name = "series_id")
+  @JsonIgnore
   InvoiceSeries series;
 
   @Column(nullable = false)
@@ -37,6 +39,7 @@ public class Invoice {
 
   @ManyToOne
   @JoinColumn(name = "order_id")
+  @JsonIgnore
   Order order;
 
   @Enumerated(EnumType.STRING)
@@ -91,6 +94,7 @@ public class Invoice {
 
   @ManyToOne
   @JoinColumn(name = "rectified_invoice_id")
+  @JsonIgnore
   Invoice rectifiedInvoice;
 
   @Column(name = "rectification_reason", length = 500)

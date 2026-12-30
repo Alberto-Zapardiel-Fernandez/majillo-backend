@@ -94,6 +94,7 @@ Documento interno de seguimiento. No se publica en Git.
 - ❌ Formalizar con asesoría los estados administrativos de anulaciones y abonos específicos.
 - ✅ Añadir formulario de creación de devoluciones desde pedido servido; la recepción mantiene la actualización de stock separada.
 - ✅ Generar vista imprimible/PDF de factura desde administración; queda pendiente PDF server-side con plantilla legal.
+- ⏳ Diseñar e implementar una plantilla formal de factura con datos fiscales, logo, desglose y generación segura desde backend; la impresión del navegador se mantiene como solución provisional.
 - ❌ Añadir auditoría de cambios y bloqueo de facturas emitidas.
 
 ### 🟥 Proveedores y compras avanzadas

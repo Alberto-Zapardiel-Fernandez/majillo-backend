@@ -201,6 +201,13 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - La configuración fiscal se administra desde el frontend mediante los endpoints existentes de
   tipos impositivos y series; se mantiene la validación definitiva y la emisión real fuera de
   esta fase hasta completar la revisión con asesoría.
+- La pantalla de facturas emitidas ofrece actualmente un detalle imprimible desde el navegador
+  como solución provisional. La factura formal deberá generarse server-side desde una plantilla
+  controlada, usando únicamente datos fiscales persistidos y textos escapados, sin aceptar HTML
+  arbitrario del frontend.
+- El listado de facturas se carga con sus líneas fiscales dentro de la consulta y no serializa
+  relaciones internas lazy como el pedido o la serie; así se evita exponer el grafo comercial
+  completo y se mantiene estable la respuesta JSON.
 - Los documentos privados se descargan únicamente mediante URLs firmadas de Supabase con
   expiración corta; el frontend nunca recibe la service-role key ni una ruta utilizable de forma
   permanente.
