@@ -270,7 +270,17 @@ public class CommerceService {
     if (quantity <= 0 || price == null || price.signum() < 0) throw bad("Línea inválida");
     Order o = find(orders, orderId);
     if (o.getStatus() != OrderStatus.DRAFT) throw bad("Pedido no editable");
-    return orderItems.save(new OrderItem(o, find(variants, variantId), quantity, price, discount));
+    ProductVariant variant = find(variants, variantId);
+    InventoryStock stock = findStock(o.getWarehouse().getId(), variantId);
+    long reserved = reservations.sumReserved(o.getWarehouse().getId(), variantId, ReservationStatus.ACTIVE);
+    int draftQuantity =
+        orderItems.findAllByOrderId(orderId).stream()
+            .filter(item -> item.getVariant().getId().equals(variantId))
+            .mapToInt(OrderItem::getQuantity)
+            .sum();
+    if (quantity > stock.getQuantity() - reserved - draftQuantity)
+      throw bad("La cantidad supera el stock disponible");
+    return orderItems.save(new OrderItem(o, variant, quantity, price, discount));
   }
 
   /** Devuelve las líneas asociadas a un pedido para operaciones posteriores. */
