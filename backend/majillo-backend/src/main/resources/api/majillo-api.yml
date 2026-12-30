@@ -465,7 +465,7 @@ paths:
   /purchases/{id}/items/{itemId}:
     delete: {tags: [Purchases], operationId: deletePurchaseItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: itemId, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'204': {description: Línea eliminada}, '400': {description: Compra no editable}}}
   /purchases/{id}/receive:
-    post: {tags: [Purchases], operationId: receivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: false, content: {application/json: {schema: {type: object, additionalProperties: {type: integer, minimum: 0}}}}}, responses: {'200': {description: Recepción registrada, content: {application/json: {schema: {type: object}}}}}}
+    post: {tags: [Purchases], operationId: receivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: false, content: {application/json: {schema: {$ref: '#/components/schemas/ReceivePurchaseRequest'}}}}, responses: {'200': {description: Recepción registrada, content: {application/json: {schema: {type: object}}}}}}
   /purchases/{id}/archive:
     post: {tags: [Purchases], operationId: archivePurchase, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Compra archivada, content: {application/json: {schema: {type: object}}}}}}
   /purchases/{id}/unarchive:
@@ -502,6 +502,7 @@ paths:
     get: {tags: [Billing], operationId: listTaxRates, security: [{bearerAuth: []}], responses: {'200': {description: Tipos de IVA, content: {application/json: {schema: {type: object}}}}}}
     post: {tags: [Billing], operationId: createTaxRate, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaxRequest'}}}}, responses: {'201': {description: IVA creado, content: {application/json: {schema: {type: object}}}}}}
   /invoice-series:
+    get: {tags: [Billing], operationId: listInvoiceSeries, security: [{bearerAuth: []}], responses: {'200': {description: Series fiscales, content: {application/json: {schema: {type: array, items: {type: object}}}}}}}
     post: {tags: [Billing], operationId: createInvoiceSeries, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SeriesRequest'}}}}, responses: {'201': {description: Serie creada, content: {application/json: {schema: {type: object}}}}}}
   /invoices:
     get: {tags: [Billing], operationId: listInvoices, security: [{bearerAuth: []}], responses: {'200': {description: Facturas, content: {application/json: {schema: {type: object}}}}}}
@@ -523,6 +524,12 @@ paths:
         '201': {description: Factura rectificativa creada, content: {application/json: {schema: {type: object}}}}
         '400': {description: Factura no rectificable}
   /returns:
+    get:
+      tags: [Returns]
+      operationId: listCustomerReturns
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Devoluciones ordenadas por fecha, content: {application/json: {schema: {type: object}}}}
     post:
       tags: [Returns]
       operationId: createCustomerReturn
@@ -626,6 +633,17 @@ paths:
                 paymentId: {type: string, format: uuid}
       responses:
         '201': {description: Justificante subido, content: {application/json: {schema: {type: object}}}}
+  /supplier-invoices/{id}/attachments/{attachmentId}/download:
+    get:
+      tags: [SupplierInvoices]
+      operationId: downloadSupplierInvoiceAttachment
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: attachmentId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: URL temporal de descarga, content: {application/json: {schema: {type: object}}}}
+        '404': {description: Documento no encontrado}
         '400': {description: Documento no válido}
 components:
   parameters:
@@ -669,6 +687,7 @@ components:
     WarehouseRequest: {type: object, required: [name, code], properties: {name: {type: string}, code: {type: string}, address: {type: string}}}
     StockRequest: {type: object, required: [warehouseId, variantId, delta, reason], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, delta: {type: integer}, reason: {type: string}, reference: {type: string}}}
     PurchaseRequest: {type: object, required: [supplierId, warehouseId], properties: {supplierId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}
+    ReceivePurchaseRequest: {type: object, properties: {quantities: {type: object, additionalProperties: {type: integer, minimum: 0}}}}
     PurchaseLine: {type: object, required: [quantity], properties: {offerId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, description: {type: string, maxLength: 255}, supplierSku: {type: string, maxLength: 100}, unitCost: {type: number, minimum: 0}, quantity: {type: integer, minimum: 1}, receivedQuantity: {type: integer, minimum: 0}, internalUse: {type: boolean}, createProduct: {type: boolean}}}
     ReservationRequest: {type: object, required: [warehouseId, variantId, quantity], properties: {warehouseId: {type: string, format: uuid}, variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, reference: {type: string}}}
     OrderRequest: {type: object, required: [warehouseId], properties: {clientId: {type: string, format: uuid}, warehouseId: {type: string, format: uuid}}}

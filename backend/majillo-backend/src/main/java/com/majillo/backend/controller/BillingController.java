@@ -4,6 +4,9 @@ import com.majillo.backend.api.generated.BillingApi;
 import com.majillo.backend.api.dto.RectificationRequest;
 import com.majillo.backend.service.CommerceService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +47,12 @@ public class BillingController implements BillingApi {
     return ResponseEntity.status(201).body(service.createSeries(r.getCode()));
   }
 
+  @GetMapping("/invoice-series")
+  @Override
+  public ResponseEntity<List<Object>> listInvoiceSeries() {
+    return ResponseEntity.ok(new ArrayList<>(service.invoiceSeries()));
+  }
+
   @PostMapping("/invoices")
   @Override
   public ResponseEntity<Object> issueInvoice(
@@ -61,7 +70,7 @@ public class BillingController implements BillingApi {
   @Override
   public ResponseEntity<Object> rectifyInvoice(
       @PathVariable UUID id,
-      @RequestParam UUID seriesId,
+      @NotNull @RequestParam @Valid UUID seriesId,
       @Valid @RequestBody RectificationRequest request) {
     return ResponseEntity.status(201)
         .body(

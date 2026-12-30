@@ -73,13 +73,22 @@ ON CONFLICT (id) DO UPDATE SET
     fiscal_profile_status = COALESCE(company_settings.fiscal_profile_status, EXCLUDED.fiscal_profile_status),
     sif_mode = COALESCE(company_settings.sif_mode, EXCLUDED.sif_mode);
 
-INSERT INTO tax_rates (code, name, rate, active, valid_from, territory_code, tax_kind)
+INSERT INTO tax_rates (
+    code,
+    name,
+    percentage,
+    rate,
+    active,
+    valid_from,
+    territory_code,
+    tax_kind
+)
 VALUES
-    ('VAT_ES_21', 'IVA general 21 %', 21.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
-    ('VAT_ES_10', 'IVA reducido 10 %', 10.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
-    ('VAT_ES_04', 'IVA superreducido 4 %', 4.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
-    ('VAT_ES_00', 'Operación sin IVA', 0.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
-    ('IGIC_CANARY_07', 'IGIC general 7 %', 7.00, TRUE, CURRENT_DATE, 'CANARY_ISLANDS', 'IGIC'),
-    ('EU_REVERSE_CHARGE_00', 'Operación intracomunitaria', 0.00, TRUE, CURRENT_DATE, 'EU', 'REVERSE_CHARGE'),
-    ('EXPORT_NON_EU_00', 'Exportación fuera de la UE', 0.00, TRUE, CURRENT_DATE, 'OUTSIDE_EU', 'EXPORT')
+    ('VAT_ES_21', 'IVA general 21 %', 21.00, 21.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
+    ('VAT_ES_10', 'IVA reducido 10 %', 10.00, 10.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
+    ('VAT_ES_04', 'IVA superreducido 4 %', 4.00, 4.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
+    ('VAT_ES_00', 'Operación sin IVA', 0.00, 0.00, TRUE, CURRENT_DATE, 'SPAIN_MAINLAND', 'VAT'),
+    ('IGIC_CANARY_07', 'IGIC general 7 %', 7.00, 7.00, TRUE, CURRENT_DATE, 'CANARY_ISLANDS', 'IGIC'),
+    ('EU_REVERSE_CHARGE_00', 'Operación intracomunitaria', 0.00, 0.00, TRUE, CURRENT_DATE, 'EU', 'REVERSE_CHARGE'),
+    ('EXPORT_NON_EU_00', 'Exportación fuera de la UE', 0.00, 0.00, TRUE, CURRENT_DATE, 'OUTSIDE_EU', 'EXPORT')
 ON CONFLICT (code) DO NOTHING;

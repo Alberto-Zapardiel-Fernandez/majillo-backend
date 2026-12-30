@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,21 @@ public class SupplierDocumentService {
   public List<SupplierDocumentAttachment> list(UUID invoiceId) {
     requireInvoice(invoiceId);
     return attachments.findAllBySupplierInvoiceIdOrderByCreatedAtAsc(invoiceId);
+  }
+
+  /** Generates a short-lived URL for a private supplier document. */
+  @Transactional(readOnly = true)
+  public Map<String, Object> signedDownloadUrl(UUID invoiceId, UUID attachmentId) {
+    requireInvoice(invoiceId);
+    SupplierDocumentAttachment attachment =
+        attachments
+            .findById(attachmentId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento no encontrado"));
+    if (!invoiceId.equals(attachment.getSupplierInvoice().getId()))
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Documento no encontrado");
+    String url = createSignedUrl(attachment.getStoragePath());
+    return Map.of("url", url, "expiresIn", 300);
   }
 
   @Transactional
@@ -167,5 +183,53 @@ public class SupplierDocumentService {
       throw new ResponseStatusException(
           HttpStatus.BAD_GATEWAY, "La subida fue interrumpida", exception);
     }
+  }
+
+  private String createSignedUrl(String path) {
+    if (supabaseUrl.isBlank() || serviceRoleKey.isBlank())
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "El almacenamiento documental no está configurado");
+    try {
+      HttpRequest request =
+          HttpRequest.newBuilder(
+                  URI.create(supabaseUrl + "/storage/v1/object/sign/" + bucket + "/" + path))
+              .header(HttpHeaders.AUTHORIZATION, "Bearer " + serviceRoleKey)
+              .header("apikey", serviceRoleKey)
+              .header(HttpHeaders.CONTENT_TYPE, "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString("{\"expiresIn\":300}"))
+              .build();
+      HttpResponse<String> response =
+          httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      if (response.statusCode() < 200 || response.statusCode() >= 300)
+        throw new ResponseStatusException(
+            HttpStatus.BAD_GATEWAY, "El almacenamiento rechazó la URL firmada");
+      String signedPath = extractSignedPath(response.body());
+      return signedPath.startsWith("http")
+          ? signedPath
+          : supabaseUrl
+              + "/storage/v1"
+              + (signedPath.startsWith("/") ? signedPath : "/" + signedPath);
+    } catch (IOException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_GATEWAY, "No se pudo generar la URL firmada", exception);
+    } catch (InterruptedException exception) {
+      Thread.currentThread().interrupt();
+      throw new ResponseStatusException(
+          HttpStatus.BAD_GATEWAY, "La generación de la URL fue interrumpida", exception);
+    }
+  }
+
+  private String extractSignedPath(String responseBody) {
+    String marker = "\"signedURL\":\"";
+    int start = responseBody.indexOf(marker);
+    if (start < 0)
+      throw new ResponseStatusException(
+          HttpStatus.BAD_GATEWAY, "La respuesta de Storage no contiene una URL firmada");
+    int valueStart = start + marker.length();
+    int valueEnd = responseBody.indexOf('"', valueStart);
+    if (valueEnd < 0)
+      throw new ResponseStatusException(
+          HttpStatus.BAD_GATEWAY, "La respuesta de Storage contiene una URL inválida");
+    return responseBody.substring(valueStart, valueEnd).replace("\\/", "/");
   }
 }

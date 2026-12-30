@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Repositorio de devoluciones de clientes. */
 public interface CustomerReturnRepository extends JpaRepository<CustomerReturn, UUID> {
   List<CustomerReturn> findAllByOrderId(UUID orderId);
+
+  List<CustomerReturn> findAllByOrderByCreatedAtDesc();
 }

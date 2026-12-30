@@ -114,4 +114,10 @@ public class SupplierInvoiceController implements SupplierInvoicesApi {
     return ResponseEntity.status(201)
         .body(documents.upload(id, paymentId, documentType, file));
   }
+
+  @GetMapping("/supplier-invoices/{id}/attachments/{attachmentId}/download")
+  public ResponseEntity<Object> downloadSupplierInvoiceAttachment(
+      @PathVariable UUID id, @PathVariable UUID attachmentId) {
+    return ResponseEntity.ok(documents.signedDownloadUrl(id, attachmentId));
+  }
 }

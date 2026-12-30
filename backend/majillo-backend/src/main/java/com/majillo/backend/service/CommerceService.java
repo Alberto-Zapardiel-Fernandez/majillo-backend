@@ -414,6 +414,11 @@ public class CommerceService {
     return series.save(new InvoiceSeries(code.trim()));
   }
 
+  @Transactional(readOnly = true)
+  public java.util.List<InvoiceSeries> invoiceSeries() {
+    return series.findAllByOrderByCodeAsc();
+  }
+
   @Transactional
   public Invoice issueInvoice(UUID seriesId, UUID orderId) {
     InvoiceSeries s =
@@ -589,8 +594,15 @@ public class CommerceService {
               customerReturn.getId().toString()));
       item.markStockAdjusted();
     }
+
     customerReturn.receive();
     return customerReturns.save(customerReturn);
+  }
+
+  /** Returns all customer returns ordered from newest to oldest. */
+  @Transactional(readOnly = true)
+  public List<CustomerReturn> listCustomerReturns() {
+    return customerReturns.findAllByOrderByCreatedAtDesc();
   }
 
   private String normalize(String value) {

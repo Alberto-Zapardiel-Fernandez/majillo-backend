@@ -1,10 +1,10 @@
 package com.majillo.backend.controller;
 
 import com.majillo.backend.api.generated.PurchasesApi;
+import com.majillo.backend.api.dto.ReceivePurchaseRequest;
 import com.majillo.backend.service.CommerceService;
 import jakarta.validation.Valid;
 import java.util.UUID;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -76,8 +76,10 @@ public class PurchaseController implements PurchasesApi {
   @PostMapping("/purchases/{id}/receive")
   @Override
   public ResponseEntity<Object> receivePurchase(
-      @PathVariable UUID id, @RequestBody(required = false) Map<String, Integer> quantities) {
-    return ResponseEntity.ok(service.receivePurchase(id, quantities));
+      @PathVariable UUID id,
+      @Valid @RequestBody(required = false) ReceivePurchaseRequest request) {
+    return ResponseEntity.ok(
+        service.receivePurchase(id, request == null ? null : request.getQuantities()));
   }
 
   @PostMapping("/purchases/{id}/archive")
