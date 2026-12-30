@@ -391,7 +391,7 @@ public class CatalogService {
   @Transactional(readOnly = true)
   public InventoryStock currentStock(UUID w, UUID v) {
     return stock
-        .findByWarehouseIdAndVariantId(w, v)
+        .findForRead(w, v)
         .orElseGet(() -> new InventoryStock(find(warehouses, w), find(variants, v), 0));
   }
 
