@@ -79,6 +79,8 @@ Documento interno de seguimiento. No se publica en Git.
   desglose de IVA y referencia exacta a la factura original en rectificativas.
 - ✅ Maquetación PDF basada en CSS compatible con el motor server-side, sin depender de `flex`,
   `grid` ni unidades no soportadas por OpenHTMLtoPDF.
+- ✅ Prueba visual inicial del PDF de venta completada; el pie incluye el detalle de marca
+  `Gracias por confiar en Majillo · Cada pedido cuenta.`.
 - ✅ Respuestas de error de API normalizadas con código HTTP real y mensaje legible para el frontend.
 - ✅ Rectificación parcial desde la interfaz con selección de cantidades por línea.
 - ✅ Creación de abonos de proveedor desde la factura original con cantidades por línea.
@@ -101,13 +103,14 @@ Documento interno de seguimiento. No se publica en Git.
 - ❌ Formalizar con asesoría los estados administrativos de anulaciones y abonos específicos.
 - ✅ Añadir formulario de creación de devoluciones desde pedido servido; la recepción mantiene la actualización de stock separada.
 - ✅ Generar PDF server-side desde administración con plantilla fiscal controlada.
-- ⚠️ Revisar visualmente el PDF y validar con asesoría los requisitos fiscales definitivos antes de
+- ✅ Revisar visualmente el PDF básico de venta y corregir su maquetación inicial.
+- ⚠️ Validar con asesoría los requisitos fiscales definitivos antes de
   emitir documentos reales; OpenHTMLtoPDF no implica certificación legal ni envío a AEAT.
 - ⏳ Bloquear la emisión cuando el perfil fiscal esté en `PREPARATION` o falten NIF/dirección del
   emisor. Se mantiene permitido para pruebas internas hasta preparar producción.
 - ⏳ Incorporar la identidad visual definitiva, logo y una presentación más cuidada del documento.
-- ⏳ Valorar firma, pie comercial o detalle visual adicional en el PDF sin confundirlo con una
-  firma electrónica cualificada ni alterar los requisitos fiscales.
+- ⏳ Sustituir el pie provisional por la identidad visual definitiva, logo y posibles detalles
+  comerciales, sin confundirlos con una firma electrónica cualificada ni alterar los requisitos fiscales.
 - ✅ Las facturas emitidas quedan bloqueadas y las correcciones se realizan mediante rectificativas.
 - ⚠️ La auditoría existe para cierres y acciones administrativas sensibles, pero falta ampliarla a
   todos los cambios fiscales, pagos, conciliaciones y devoluciones.
@@ -163,7 +166,8 @@ Documento interno de seguimiento. No se publica en Git.
 
 - ❌ Pruebas de integración y contrato para los flujos principales.
 - ❌ Revisión manual completa de escritorio y móvil.
-- ⏳ Pruebas manuales del PDF normal y rectificativo, incluyendo apertura del archivo y revisión visual.
+- ⏳ Pruebas manuales del PDF rectificativo y de casos fiscales adicionales, incluyendo apertura
+  del archivo y revisión visual.
 - ❌ Identidad visual definitiva.
 - ⏳ Diseño final del PDF fiscal con logo, identidad de Majillo y posibles elementos comerciales.
 - ❌ Revisión legal y fiscal antes de emitir documentos reales.

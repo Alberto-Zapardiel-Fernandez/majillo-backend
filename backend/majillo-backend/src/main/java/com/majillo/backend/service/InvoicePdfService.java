@@ -83,11 +83,11 @@ public class InvoicePdfService {
         @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
         * { box-sizing: border-box; } body { font-family: Arial, sans-serif; color: #172235; font-size: 10px; }
         h1 { font-size: 25px; margin: 0; color: #1557a0; } h2 { font-size: 12px; margin: 0 0 7px; }
-        .top { display:table; width:100%; border-bottom:3px solid #1557a0; padding-bottom:14px; }
+        .top { display:table; width:100%%; border-bottom:3px solid #1557a0; padding-bottom:14px; }
         .top > div { display:table-cell; vertical-align:top; } .meta { text-align:right; }
         .meta strong { font-size:15px; display:block; }
-        .parties { display:table; width:100%; margin:20px 0; border-spacing:10px 0; }
-        .parties .box { display:table-cell; width:50%; vertical-align:top; }
+        .parties { display:table; width:100%%; margin:20px 0; border-spacing:10px 0; }
+        .parties .box { display:table-cell; width:50%%; vertical-align:top; }
         .box { border:1px solid #d4e2f0; border-radius:6px; padding:10px; min-height:90px; }
         .label { color:#53677e; font-size:8px; text-transform:uppercase; font-weight:bold; }
         .line { display:block; margin-top:4px; } table { width:100%%; border-collapse:collapse; }
@@ -96,7 +96,8 @@ public class InvoicePdfService {
         small { display:block; color:#53677e; margin-top:3px; } .summary { margin:18px 0 0 auto; width:45%%; }
         .summary td { border:0; padding:4px 0; } .summary .total td { border-top:2px solid #1557a0; font-size:14px; font-weight:bold; padding-top:8px; }
         .taxes { margin-top:18px; width:55%%; } .notice { margin-top:22px; padding:10px; background:#eaf3fc; border-left:3px solid #1557a0; }
-        footer { position:fixed; bottom:-8mm; left:0; right:0; color:#53677e; font-size:8px; text-align:center; }
+        footer { position:fixed; bottom:0; left:0; right:0; color:#53677e; font-size:8px; text-align:center; }
+        .brand-message { color:#1557a0; font-weight:bold; margin-right:8px; }
         </style></head><body>
         <div class="top"><div><h1>MAJILLO</h1><span>Documento fiscal</span></div>
         <div class="meta"><span class="label">%s</span><strong>%s</strong><span>Emisión: %s</span></div></div>
@@ -106,7 +107,8 @@ public class InvoicePdfService {
         <table style="margin-top:18px"><thead><tr><th>Concepto</th><th class="num">Cant.</th><th class="num">Precio ud.</th><th class="num">Base</th><th class="num">IVA</th><th class="num">Total</th></tr></thead><tbody>%s</tbody></table>
         <table class="taxes"><thead><tr><th>Desglose fiscal</th><th class="num">Base</th><th class="num">Cuota</th></tr></thead><tbody>%s</tbody></table>
         <table class="summary"><tr><td>Base imponible</td><td class="num">%s %s</td></tr><tr><td>Descuentos</td><td class="num">%s %s</td></tr><tr><td>Impuestos</td><td class="num">%s %s</td></tr><tr class="total"><td>TOTAL</td><td class="num">%s %s</td></tr></table>
-        %s<footer>Majillo · Documento generado desde datos fiscales persistidos · Conservar según normativa aplicable</footer></body></html>
+        %s<footer><span class="brand-message">Gracias por confiar en Majillo · Cada pedido cuenta.</span>
+        Documento generado desde datos fiscales persistidos · Conservar según normativa aplicable</footer></body></html>
         """.formatted(
             title, escape(number), date(invoice), escape(issuerName),
             escape(issuerTaxIdentifier), escape(issuerAddress),

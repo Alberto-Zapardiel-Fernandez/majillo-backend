@@ -239,6 +239,9 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
   tablas), no `flex`, `grid`, `gap` o unidades `fr` propias del navegador. La identidad visual,
   logo y cualquier firma o detalle comercial se incorporarán en una iteración posterior sin
   presentarlos como firma electrónica cualificada.
+- El PDF incluye temporalmente el mensaje de marca `Gracias por confiar en Majillo · Cada pedido
+  cuenta.` en el pie. Se sustituirá o integrará con la identidad visual definitiva cuando estén
+  disponibles el logo, tipografías y colores de marca.
 
 ## Referencia revisada
 
