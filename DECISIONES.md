@@ -235,6 +235,10 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - El PDF fiscal traduce los códigos internos de territorio a etiquetas legibles. Cuando el snapshot
   no contiene NIF o dirección del emisor, muestra un aviso de perfil fiscal provisional en lugar de
   ocultar la carencia; esos datos deben completarse antes de utilizar el documento oficialmente.
+- La plantilla PDF utiliza únicamente CSS compatible con el motor server-side (modelo de cajas y
+  tablas), no `flex`, `grid`, `gap` o unidades `fr` propias del navegador. La identidad visual,
+  logo y cualquier firma o detalle comercial se incorporarán en una iteración posterior sin
+  presentarlos como firma electrónica cualificada.
 
 ## Referencia revisada
 

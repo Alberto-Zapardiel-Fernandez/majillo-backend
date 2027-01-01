@@ -83,9 +83,11 @@ public class InvoicePdfService {
         @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
         * { box-sizing: border-box; } body { font-family: Arial, sans-serif; color: #172235; font-size: 10px; }
         h1 { font-size: 25px; margin: 0; color: #1557a0; } h2 { font-size: 12px; margin: 0 0 7px; }
-        .top { display:flex; justify-content:space-between; border-bottom:3px solid #1557a0; padding-bottom:14px; }
-        .meta { text-align:right; } .meta strong { font-size:15px; display:block; }
-        .parties { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:20px 0; }
+        .top { display:table; width:100%; border-bottom:3px solid #1557a0; padding-bottom:14px; }
+        .top > div { display:table-cell; vertical-align:top; } .meta { text-align:right; }
+        .meta strong { font-size:15px; display:block; }
+        .parties { display:table; width:100%; margin:20px 0; border-spacing:10px 0; }
+        .parties .box { display:table-cell; width:50%; vertical-align:top; }
         .box { border:1px solid #d4e2f0; border-radius:6px; padding:10px; min-height:90px; }
         .label { color:#53677e; font-size:8px; text-transform:uppercase; font-weight:bold; }
         .line { display:block; margin-top:4px; } table { width:100%%; border-collapse:collapse; }
