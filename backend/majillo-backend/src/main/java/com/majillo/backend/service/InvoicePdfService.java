@@ -109,6 +109,7 @@ public class InvoicePdfService {
             escape(invoice.getCurrencyCode()), money(invoice.getDiscountTotal()),
             escape(invoice.getCurrencyCode()), money(invoice.getTaxTotal()),
             escape(invoice.getCurrencyCode()), money(invoice.getTotal()),
+            escape(invoice.getCurrencyCode()),
             rectifying
                 ? "<div class=\"notice\"><strong>Motivo de rectificación:</strong> "
                     + escape(invoice.getRectificationReason()) + "</div>"
