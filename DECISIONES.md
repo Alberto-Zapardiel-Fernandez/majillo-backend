@@ -184,6 +184,14 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - La conciliación bancaria no se considera un pago nuevo: es una marca auditable sobre un pago
   existente, con referencia de operación, cuenta bancaria, fecha y notas. No se conectará todavía
   a un banco de forma automática.
+- Los movimientos de inventario incorporan el coste unitario cuando proceden de una recepción de
+  compra. Los despachos calculan el coste de mercancía vendida a partir del coste medio de entradas
+  trazables; los movimientos históricos sin coste no se convierten silenciosamente en cero y se
+  muestran como pendientes de regularización.
+- Los cierres fiscales son fotografías inmutables de un intervalo. No se sobrescriben ni se cierran
+  dos veces con las mismas fechas. Las acciones sensibles se registran en una auditoría con actor,
+  fecha, entidad, acción y detalle, como paso previo a sustituir borrados administrativos por
+  anulaciones auditables.
 - Los justificantes de factura y pago se almacenan en Supabase Storage privado, nunca como datos
   binarios en PostgreSQL. Se guarda la ruta, nombre, MIME, tamaño y hash SHA-256 para verificar
   integridad; el bucket se configura mediante `SUPABASE_SUPPLIER_DOCUMENTS_BUCKET`.

@@ -107,6 +107,7 @@ public class FiscalSummaryController {
     result.put("purchasesTotal", purchasesTotal);
     result.put("operatingExpensesBase", operatingExpensesBase);
     result.put("operatingExpensesTax", operatingExpensesTax);
+    result.put("deductibleExpensesTax", deductibleExpensesTax);
     result.put("operatingExpensesTotal", operatingExpensesTotal);
     result.put("vatPayableEstimate", salesTax.subtract(purchasesTax).subtract(deductibleExpensesTax));
     result.put("grossResultEstimate", salesBase.subtract(purchasesBase));

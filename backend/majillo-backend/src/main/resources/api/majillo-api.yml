@@ -689,6 +689,40 @@ paths:
       responses:
         '204': {description: Gasto eliminado}
         '404': {description: Gasto no encontrado}
+  /cost-summary:
+    get:
+      tags: [Fiscal]
+      operationId: getCostSummary
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Coste de mercancía vendida, content: {application/json: {schema: {$ref: '#/components/schemas/CostSummary'}}}}
+  /fiscal-closures:
+    get:
+      tags: [Fiscal]
+      operationId: listFiscalClosures
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Cierres fiscales, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/FiscalClosure'}}}}}
+    post:
+      tags: [Fiscal]
+      operationId: closeFiscalPeriod
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Periodo cerrado, content: {application/json: {schema: {$ref: '#/components/schemas/FiscalClosure'}}}}
+        '409': {description: El periodo ya está cerrado}
+  /audit-events:
+    get:
+      tags: [Administration]
+      operationId: listAuditEvents
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Eventos de auditoría, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}}}}
 components:
   parameters:
     ActiveOnly:
@@ -740,7 +774,10 @@ components:
     SeriesRequest: {type: object, required: [code], properties: {code: {type: string}}}
     OperatingExpenseRequest: {type: object, required: [expenseDate, category, description, netAmount, taxRate], properties: {expenseDate: {type: string, format: date}, category: {type: string, minLength: 1, maxLength: 80}, description: {type: string, minLength: 1, maxLength: 500}, supplierName: {type: string, maxLength: 200}, netAmount: {type: number, minimum: 0}, taxRate: {type: number, minimum: 0, maximum: 100}, deductible: {type: boolean, default: true}}}
     OperatingExpense: {type: object, required: [id, expenseDate, category, description, netAmount, taxRate, taxAmount, total, deductible], properties: {id: {type: string, format: uuid}, expenseDate: {type: string, format: date}, category: {type: string}, description: {type: string}, supplierName: {type: string}, netAmount: {type: number}, taxRate: {type: number}, taxAmount: {type: number}, total: {type: number}, deductible: {type: boolean}}}
-    FiscalSummary: {type: object, required: [from, to, salesBase, salesTax, salesTotal, purchasesBase, purchasesTax, purchasesTotal, operatingExpensesBase, operatingExpensesTax, operatingExpensesTotal, vatPayableEstimate, grossResultEstimate, resultAfterOperatingExpensesEstimate, warning], properties: {from: {type: string, format: date}, to: {type: string, format: date}, salesBase: {type: number}, salesTax: {type: number}, salesTotal: {type: number}, purchasesBase: {type: number}, purchasesTax: {type: number}, purchasesTotal: {type: number}, operatingExpensesBase: {type: number}, operatingExpensesTax: {type: number}, operatingExpensesTotal: {type: number}, vatPayableEstimate: {type: number}, grossResultEstimate: {type: number}, resultAfterOperatingExpensesEstimate: {type: number}, warning: {type: string}}}
+    FiscalSummary: {type: object, required: [from, to, salesBase, salesTax, salesTotal, purchasesBase, purchasesTax, purchasesTotal, operatingExpensesBase, operatingExpensesTax, deductibleExpensesTax, operatingExpensesTotal, vatPayableEstimate, grossResultEstimate, resultAfterOperatingExpensesEstimate, warning], properties: {from: {type: string, format: date}, to: {type: string, format: date}, salesBase: {type: number}, salesTax: {type: number}, salesTotal: {type: number}, purchasesBase: {type: number}, purchasesTax: {type: number}, purchasesTotal: {type: number}, operatingExpensesBase: {type: number}, operatingExpensesTax: {type: number}, deductibleExpensesTax: {type: number}, operatingExpensesTotal: {type: number}, vatPayableEstimate: {type: number}, grossResultEstimate: {type: number}, resultAfterOperatingExpensesEstimate: {type: number}, warning: {type: string}}}
+    CostSummary: {type: object, required: [from, to, unitsDispatched, costOfGoodsSold, movementsWithoutCost, warning], properties: {from: {type: string, format: date}, to: {type: string, format: date}, unitsDispatched: {type: integer}, costOfGoodsSold: {type: number}, movementsWithoutCost: {type: integer}, warning: {type: string}}}
+    FiscalClosure: {type: object, required: [id, periodFrom, periodTo, salesBase, salesTax, purchasesBase, purchasesTax, deductibleExpensesTax, costOfGoodsSold, operatingExpensesBase, vatPayableEstimate, resultAfterExpenses, closedAt, closedBy], properties: {id: {type: string, format: uuid}, periodFrom: {type: string, format: date}, periodTo: {type: string, format: date}, salesBase: {type: number}, salesTax: {type: number}, purchasesBase: {type: number}, purchasesTax: {type: number}, deductibleExpensesTax: {type: number}, costOfGoodsSold: {type: number}, operatingExpensesBase: {type: number}, vatPayableEstimate: {type: number}, resultAfterExpenses: {type: number}, closedAt: {type: string, format: date-time}, closedBy: {type: string}}}
+    AuditEvent: {type: object, required: [id, actor, action, entityType, createdAt], properties: {id: {type: string, format: uuid}, actor: {type: string}, action: {type: string}, entityType: {type: string}, entityId: {type: string, format: uuid}, details: {type: string}, createdAt: {type: string, format: date-time}}}
     RectificationRequest:
       type: object
       required: [reason]

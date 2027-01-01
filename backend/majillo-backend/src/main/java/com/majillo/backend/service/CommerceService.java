@@ -210,7 +210,8 @@ public class CommerceService {
         st.adjust(delta);
         stocks.save(st);
         movements.save(new InventoryMovement(
-            p.getWarehouse(), item.getVariant(), delta, "PURCHASE", id.toString()));
+            p.getWarehouse(), item.getVariant(), delta, "PURCHASE", id.toString(),
+            item.getUnitCost()));
       }
 
       item.setReceivedQuantity(target);
@@ -365,7 +366,9 @@ public class CommerceService {
               reservation.getVariant(),
               -reservation.getQuantity(),
               "DISPATCH",
-              id.toString()));
+              id.toString(),
+              movements.averageInboundCost(
+                  reservation.getWarehouse().getId(), reservation.getVariant().getId())));
       reservation.consume();
       reservations.save(reservation);
     }

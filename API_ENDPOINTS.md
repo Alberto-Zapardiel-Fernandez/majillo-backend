@@ -67,6 +67,9 @@ Authorization: Bearer {{accessToken}}
 | Conciliar pago bancario | POST | `/supplier-payments/{id}/reconcile` | Bearer |
 | Justificantes de factura | GET, POST | `/supplier-invoices/{id}/attachments` multipart | Bearer |
 | Descargar justificante | GET | `/supplier-invoices/{id}/attachments/{attachmentId}/download` | Bearer; URL firmada 5 minutos |
+| Coste de mercancía | GET | `/cost-summary?from=YYYY-MM-DD&to=YYYY-MM-DD` | Bearer |
+| Cierres fiscales | GET, POST | `/fiscal-closures?from=YYYY-MM-DD&to=YYYY-MM-DD` | Bearer |
+| Auditoría | GET | `/audit-events` | Bearer |
 
 La configuración fiscal actual se expone dentro de `/company-settings`. La migración V15 prepara
 territorios `SPAIN_MAINLAND`, `CANARY_ISLANDS`, `EU` y `OUTSIDE_EU`, además de tipos VAT, IGIC,
@@ -102,6 +105,13 @@ elimina un registro administrativo. La marca de deducibilidad no sustituye la re
 ni el criterio de una asesoría fiscal. Estos endpoints también están declarados en
 `backend/majillo-backend/src/main/resources/api/majillo-api.yml` junto con
 `GET /api/v1/fiscal-summary`.
+`GET /api/v1/cost-summary` calcula el coste de mercancía vendida usando movimientos de despacho
+con coste unitario trazable. Los movimientos históricos que no tengan coste se contabilizan como
+pendientes y se advierten en la respuesta.
+
+`GET /api/v1/fiscal-closures` lista cierres congelados y `POST /api/v1/fiscal-closures?from=...&to=...`
+crea una única fotografía inmutable del periodo. Un periodo idéntico no puede cerrarse dos veces.
+`GET /api/v1/audit-events` devuelve los últimos eventos administrativos sensibles.
 Los abonos admiten líneas parciales y controlan que no se abone acumulativamente más cantidad
 de la facturada. Los pagos quedan registrados individualmente y actualizan el estado UNPAID,
 PARTIALLY_PAID o PAID sin permitir superar el saldo.

@@ -2,6 +2,7 @@ package com.majillo.backend.controller;
 
 import com.majillo.backend.entity.OperatingExpense;
 import com.majillo.backend.repository.OperatingExpenseRepository;
+import com.majillo.backend.service.AuditService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -24,9 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/operating-expenses")
 public class OperatingExpenseController {
   private final OperatingExpenseRepository repository;
+  private final AuditService audit;
 
-  public OperatingExpenseController(OperatingExpenseRepository repository) {
+  public OperatingExpenseController(
+      OperatingExpenseRepository repository, AuditService audit) {
     this.repository = repository;
+    this.audit = audit;
   }
 
   @GetMapping
@@ -37,23 +41,26 @@ public class OperatingExpenseController {
   @PostMapping
   public ResponseEntity<OperatingExpense> create(
       @Valid @RequestBody ExpenseRequest request) {
-    return ResponseEntity.status(201)
-        .body(
-            repository.save(
-                new OperatingExpense(
-                    request.expenseDate(),
-                    request.category(),
-                    request.description(),
-                    request.supplierName(),
-                    request.netAmount(),
-                    request.taxRate(),
-                    request.deductible())));
+    OperatingExpense saved =
+        repository.save(
+            new OperatingExpense(
+                request.expenseDate(),
+                request.category(),
+                request.description(),
+                request.supplierName(),
+                request.netAmount(),
+                request.taxRate(),
+                request.deductible()));
+    audit.record("CREATE", "OPERATING_EXPENSE", saved.getId(), saved.getDescription());
+    return ResponseEntity.status(201).body(saved);
   }
 
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(@PathVariable java.util.UUID id) {
     if (!repository.existsById(id)) return ResponseEntity.notFound().build();
-    repository.deleteById(id);
+    OperatingExpense expense = repository.findById(id).orElseThrow();
+    repository.delete(expense);
+    audit.record("DELETE", "OPERATING_EXPENSE", id, expense.getDescription());
     return ResponseEntity.noContent().build();
   }
 

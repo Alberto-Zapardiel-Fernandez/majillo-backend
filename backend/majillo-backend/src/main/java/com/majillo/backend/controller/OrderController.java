@@ -2,6 +2,7 @@ package com.majillo.backend.controller;
 
 import com.majillo.backend.api.generated.OrdersApi;
 import com.majillo.backend.service.CommerceService;
+import com.majillo.backend.service.AuditService;
 import jakarta.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 public class OrderController implements OrdersApi {
   private final CommerceService service;
+  private final AuditService audit;
 
-  public OrderController(CommerceService service) {
+  public OrderController(CommerceService service, AuditService audit) {
     this.service = service;
+    this.audit = audit;
   }
 
   @PostMapping("/stock/reservations")
@@ -57,6 +60,7 @@ public class OrderController implements OrdersApi {
   @org.springframework.web.bind.annotation.DeleteMapping("/orders/{id}")
   public ResponseEntity<Void> deleteOrder(@PathVariable UUID id) {
     service.deleteOrder(id);
+    audit.record("DELETE", "ORDER", id, "DRAFT order deleted");
     return ResponseEntity.noContent().build();
   }
 
