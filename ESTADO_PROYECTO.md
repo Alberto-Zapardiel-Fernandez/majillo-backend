@@ -74,7 +74,10 @@ Documento interno de seguimiento. No se publica en Git.
 - ✅ Consulta de series existentes y siguiente número correlativo.
 - ✅ Descarga segura de justificantes mediante URL firmada temporal.
 - ✅ Emisión de factura desde pedido servido y serie activa.
-- ✅ Detalle de factura imprimible y guardado como PDF desde el navegador.
+- ✅ Descarga de factura mediante endpoint server-side `GET /api/v1/invoices/{id}/pdf`.
+- ✅ Plantilla fiscal server-side con OpenHTMLtoPDF/PDFBox, usando snapshots persistidos,
+  desglose de IVA y referencia exacta a la factura original en rectificativas.
+- ✅ Respuestas de error de API normalizadas con código HTTP real y mensaje legible para el frontend.
 - ✅ Rectificación parcial desde la interfaz con selección de cantidades por línea.
 - ✅ Creación de abonos de proveedor desde la factura original con cantidades por línea.
 - ✅ Creación de devoluciones desde pedidos servidos con cantidades y reposición por línea.
@@ -93,8 +96,9 @@ Documento interno de seguimiento. No se publica en Git.
 - ✅ Implementar series, numeración correlativa y prevención de duplicados en backend.
 - ❌ Formalizar con asesoría los estados administrativos de anulaciones y abonos específicos.
 - ✅ Añadir formulario de creación de devoluciones desde pedido servido; la recepción mantiene la actualización de stock separada.
-- ✅ Generar vista imprimible/PDF de factura desde administración; queda pendiente PDF server-side con plantilla legal.
-- ⏳ Diseñar e implementar una plantilla formal de factura con datos fiscales, logo, desglose y generación segura desde backend; la impresión del navegador se mantiene como solución provisional.
+- ✅ Generar PDF server-side desde administración con plantilla fiscal controlada.
+- ⚠️ Revisar visualmente el PDF y validar con asesoría los requisitos fiscales definitivos antes de
+  emitir documentos reales; OpenHTMLtoPDF no implica certificación legal ni envío a AEAT.
 - ❌ Añadir auditoría de cambios y bloqueo de facturas emitidas.
 
 ### 🟥 Proveedores y compras avanzadas
@@ -148,7 +152,7 @@ Documento interno de seguimiento. No se publica en Git.
 
 - ❌ Pruebas de integración y contrato para los flujos principales.
 - ❌ Revisión manual completa de escritorio y móvil.
-- ❌ Pruebas de impresión/PDF en distintos navegadores.
+- ⏳ Pruebas manuales del PDF normal y rectificativo, incluyendo apertura del archivo y revisión visual.
 - ❌ Identidad visual definitiva.
 - ❌ Revisión legal y fiscal antes de emitir documentos reales.
 

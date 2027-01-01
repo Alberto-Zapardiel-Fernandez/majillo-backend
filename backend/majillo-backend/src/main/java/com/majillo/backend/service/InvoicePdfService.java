@@ -72,7 +72,7 @@ public class InvoicePdfService {
         .append(" %</td><td class=\"num\">").append(money(values[0]))
         .append("</td><td class=\"num\">").append(money(values[1])).append("</td></tr>"));
     return """
-        <!doctype html><html><head><meta charset="UTF-8"><style>
+        <html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="UTF-8" /><style>
         @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
         * { box-sizing: border-box; } body { font-family: Arial, sans-serif; color: #172235; font-size: 10px; }
         h1 { font-size: 25px; margin: 0; color: #1557a0; } h2 { font-size: 12px; margin: 0 0 7px; }
