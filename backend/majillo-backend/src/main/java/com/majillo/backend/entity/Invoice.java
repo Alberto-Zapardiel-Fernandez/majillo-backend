@@ -1,6 +1,7 @@
 package com.majillo.backend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -97,6 +98,12 @@ public class Invoice {
   @JsonIgnore
   Invoice rectifiedInvoice;
 
+  /** Identificador de la factura original cuando este documento es rectificativo. */
+  @JsonProperty("rectifiedInvoiceId")
+  public UUID getRectifiedInvoiceId() {
+    return rectifiedInvoice == null ? null : rectifiedInvoice.getId();
+  }
+
   @Column(name = "rectification_reason", length = 500)
   String rectificationReason;
 
@@ -113,6 +120,12 @@ public class Invoice {
     series = s;
     order = o;
     number = s.allocate();
+  }
+
+  /** Código de la serie fiscal que, junto al número, identifica el documento. */
+  @JsonProperty("seriesCode")
+  public String getSeriesCode() {
+    return series == null ? null : series.getCode();
   }
 
   public void issue() {

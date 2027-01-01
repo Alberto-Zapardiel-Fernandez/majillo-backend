@@ -208,6 +208,17 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - El listado de facturas se carga con sus líneas fiscales dentro de la consulta y no serializa
   relaciones internas lazy como el pedido o la serie; así se evita exponer el grafo comercial
   completo y se mantiene estable la respuesta JSON.
+- Las respuestas de emisión y rectificación recargan la factura con líneas y serie inicializadas
+  antes de serializarse; las entidades JPA no se devuelven directamente con relaciones lazy sin
+  preparar.
+- Los precios introducidos en pedidos se interpretan como importes unitarios sin IVA. La interfaz
+  muestra la base, el IVA y el total antes de guardar para evitar confundir precio de venta con
+  total fiscal. El panel fiscal calcula por defecto el trimestre natural actual, pero sus importes
+  son una estimación de gestión y no una liquidación oficial.
+- Los gastos operativos se registran como documentos administrativos separados, con base, IVA,
+  total y marca de deducibilidad. El panel fiscal los utiliza para estimar el IVA y el resultado,
+  pero la deducibilidad final requiere conservar la factura y validarla según el criterio fiscal
+  aplicable.
 - Los documentos privados se descargan únicamente mediante URLs firmadas de Supabase con
   expiración corta; el frontend nunca recibe la service-role key ni una ruta utilizable de forma
   permanente.

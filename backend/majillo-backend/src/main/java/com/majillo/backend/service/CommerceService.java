@@ -300,6 +300,16 @@ public class CommerceService {
     orderItems.delete(item);
   }
 
+  /** Elimina un pedido incompleto y sus líneas mientras siga en estado DRAFT. */
+  @Transactional
+  public void deleteOrder(UUID id) {
+    Order order = find(orders, id);
+    if (order.getStatus() != OrderStatus.DRAFT) {
+      throw bad("Solo se pueden eliminar pedidos DRAFT");
+    }
+    orders.delete(order);
+  }
+
   @Transactional
   public Order confirmOrder(UUID id) {
     Order o = find(orders, id);
@@ -487,7 +497,10 @@ public class CommerceService {
               taxRate));
     }
     invoice.issue();
-    return invoices.save(invoice);
+    Invoice saved = invoices.save(invoice);
+    return invoices
+        .findByIdWithItemsAndSeries(saved.getId())
+        .orElseThrow(() -> bad("No se ha podido recuperar la factura emitida"));
   }
 
   @Transactional
@@ -506,6 +519,8 @@ public class CommerceService {
     Invoice original = find(invoices, invoiceId);
     if (original.getStatus() != com.majillo.backend.entity.InvoiceStatus.ISSUED)
       throw bad("Solo se pueden rectificar facturas emitidas");
+    if ("PARTIAL".equals(mode) && (requestedLines == null || requestedLines.isEmpty()))
+      throw bad("Una rectificación parcial debe incluir al menos una línea");
     Invoice rectification = new Invoice(s, original.getOrder());
     try {
       rectification.markAsRectification(
@@ -536,7 +551,10 @@ public class CommerceService {
       }
 
       rectification.issue();
-      return invoices.save(rectification);
+      Invoice saved = invoices.save(rectification);
+      return invoices
+          .findByIdWithItemsAndSeries(saved.getId())
+          .orElseThrow(() -> bad("No se ha podido recuperar la factura rectificativa"));
     } catch (IllegalArgumentException | IllegalStateException e) {
       throw bad(e.getMessage());
     }

@@ -479,6 +479,7 @@ paths:
     post: {tags: [Orders], operationId: createOrder, security: [{bearerAuth: []}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderRequest'}}}}, responses: {'201': {description: Pedido creado, content: {application/json: {schema: {type: object}}}}}}
   /orders/{id}:
     get: {tags: [Orders], operationId: getOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Pedido encontrado, content: {application/json: {schema: {type: object}}}}, '404': {description: No encontrado}}}
+    delete: {tags: [Orders], operationId: deleteOrder, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'204': {description: Pedido DRAFT eliminado con sus líneas}, '400': {description: Solo se pueden eliminar pedidos DRAFT}, '404': {description: No encontrado}}}
   /orders/{id}/items:
     post: {tags: [Orders], operationId: addOrderItem, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderLine'}}}}, responses: {'201': {description: Línea añadida, content: {application/json: {schema: {type: object}}}}}}
     get: {tags: [Orders], operationId: listOrderItems, security: [{bearerAuth: []}], parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: Líneas del pedido, content: {application/json: {schema: {type: array, items: {type: object}}}}}}}
@@ -648,6 +649,46 @@ paths:
         '200': {description: URL temporal de descarga, content: {application/json: {schema: {type: object}}}}
         '404': {description: Documento no encontrado}
         '400': {description: Documento no válido}
+  /fiscal-summary:
+    get:
+      tags: [Fiscal]
+      operationId: getFiscalSummary
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: from, in: query, required: false, schema: {type: string, format: date}}
+        - {name: to, in: query, required: false, schema: {type: string, format: date}}
+      responses:
+        '200': {description: Resumen fiscal y de gestión del periodo, content: {application/json: {schema: {$ref: '#/components/schemas/FiscalSummary'}}}}
+        '400': {description: Periodo no válido}
+  /operating-expenses:
+    get:
+      tags: [Fiscal]
+      operationId: listOperatingExpenses
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Gastos operativos, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/OperatingExpense'}}}}}
+    post:
+      tags: [Fiscal]
+      operationId: createOperatingExpense
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OperatingExpenseRequest'}
+      responses:
+        '201': {description: Gasto registrado, content: {application/json: {schema: {$ref: '#/components/schemas/OperatingExpense'}}}}
+        '400': {description: Gasto no válido}
+  /operating-expenses/{id}:
+    delete:
+      tags: [Fiscal]
+      operationId: deleteOperatingExpense
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Gasto eliminado}
+        '404': {description: Gasto no encontrado}
 components:
   parameters:
     ActiveOnly:
@@ -697,6 +738,9 @@ components:
     OrderLine: {type: object, required: [variantId, quantity, unitPrice], properties: {variantId: {type: string, format: uuid}, quantity: {type: integer, minimum: 1}, unitPrice: {type: number, minimum: 0}, discount: {type: number, minimum: 0}}}
     TaxRequest: {type: object, required: [code, name, rate], properties: {code: {type: string}, name: {type: string}, rate: {type: number, minimum: 0, maximum: 100}}}
     SeriesRequest: {type: object, required: [code], properties: {code: {type: string}}}
+    OperatingExpenseRequest: {type: object, required: [expenseDate, category, description, netAmount, taxRate], properties: {expenseDate: {type: string, format: date}, category: {type: string, minLength: 1, maxLength: 80}, description: {type: string, minLength: 1, maxLength: 500}, supplierName: {type: string, maxLength: 200}, netAmount: {type: number, minimum: 0}, taxRate: {type: number, minimum: 0, maximum: 100}, deductible: {type: boolean, default: true}}}
+    OperatingExpense: {type: object, required: [id, expenseDate, category, description, netAmount, taxRate, taxAmount, total, deductible], properties: {id: {type: string, format: uuid}, expenseDate: {type: string, format: date}, category: {type: string}, description: {type: string}, supplierName: {type: string}, netAmount: {type: number}, taxRate: {type: number}, taxAmount: {type: number}, total: {type: number}, deductible: {type: boolean}}}
+    FiscalSummary: {type: object, required: [from, to, salesBase, salesTax, salesTotal, purchasesBase, purchasesTax, purchasesTotal, operatingExpensesBase, operatingExpensesTax, operatingExpensesTotal, vatPayableEstimate, grossResultEstimate, resultAfterOperatingExpensesEstimate, warning], properties: {from: {type: string, format: date}, to: {type: string, format: date}, salesBase: {type: number}, salesTax: {type: number}, salesTotal: {type: number}, purchasesBase: {type: number}, purchasesTax: {type: number}, purchasesTotal: {type: number}, operatingExpensesBase: {type: number}, operatingExpensesTax: {type: number}, operatingExpensesTotal: {type: number}, vatPayableEstimate: {type: number}, grossResultEstimate: {type: number}, resultAfterOperatingExpensesEstimate: {type: number}, warning: {type: string}}}
     RectificationRequest:
       type: object
       required: [reason]

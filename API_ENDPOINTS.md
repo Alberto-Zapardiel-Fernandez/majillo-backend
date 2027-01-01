@@ -42,7 +42,7 @@ Authorization: Bearer {{accessToken}}
 | Compras | POST | `/purchases/{id}/unarchive` | Bearer |
 | Reservas | POST | `/stock/reservations` | Bearer |
 | Pedidos | GET, POST | `/orders` | Bearer |
-| Pedidos | GET | `/orders/{id}` | Bearer |
+| Pedidos | GET, DELETE | `/orders/{id}` | Bearer (DELETE solo para pedidos `DRAFT`) |
 | Pedidos | POST | `/orders/{id}/items` | Bearer |
 | Pedidos | POST | `/orders/{id}/confirm` | Bearer |
 | Pedidos | POST | `/orders/{id}/cancel` | Bearer |
@@ -74,7 +74,8 @@ operación intracomunitaria y exportación. La emisión actual crea una factura 
 de emisor, destinatario, líneas, bases, impuestos y total. Las facturas emitidas quedan bloqueadas
 para edición. La rectificación crea una nueva factura con importes inversos, permite seleccionar
 líneas y cantidades parciales, admite modos DIFFERENCE/PARTIAL/RETURN y referencia de devolución,
-manteniendo la original intacta. No hay envío real a AEAT.
+manteniendo la original intacta. En modo PARTIAL debe incluirse al menos una línea y ninguna
+cantidad puede superar la cantidad todavía pendiente de rectificar. No hay envío real a AEAT.
 `GET /invoices` incluye las líneas fiscales necesarias para el detalle administrativo, pero no
 serializa las relaciones internas con pedido, serie o factura rectificada. El PDF actual se genera
 mediante impresión del detalle en el navegador; la generación server-side con plantilla fiscal queda
@@ -87,6 +88,20 @@ Las facturas recibidas se mantienen separadas de las facturas emitidas. Se regis
 externo del proveedor, fechas, proveedor, compra opcional, líneas, snapshot de importes e IVA.
 Una vez registradas no se editan; las correcciones futuras deberán representarse con el flujo
 correspondiente de abonos o documentos rectificativos de proveedor.
+
+`GET /api/v1/fiscal-summary` calcula el resumen del periodo indicado mediante `from` y `to`
+(formato ISO `YYYY-MM-DD`). Si no se indican fechas, usa el trimestre natural actual e informa
+de IVA repercutido, IVA soportado, saldo estimado y resultado bruto simplificado. El saldo de IVA
+es una estimación de gestión basada únicamente en facturas registradas; no sustituye la liquidación
+oficial y no incluye gastos generales, nóminas, amortizaciones ni el coste exacto de mercancía
+vendida.
+
+`GET /api/v1/operating-expenses` y `POST /api/v1/operating-expenses` gestionan gastos operativos
+con fecha, categoría, base, IVA, total y marca de deducibilidad. `DELETE /api/v1/operating-expenses/{id}`
+elimina un registro administrativo. La marca de deducibilidad no sustituye la revisión de la factura
+ni el criterio de una asesoría fiscal. Estos endpoints también están declarados en
+`backend/majillo-backend/src/main/resources/api/majillo-api.yml` junto con
+`GET /api/v1/fiscal-summary`.
 Los abonos admiten líneas parciales y controlan que no se abone acumulativamente más cantidad
 de la facturada. Los pagos quedan registrados individualmente y actualizan el estado UNPAID,
 PARTIALLY_PAID o PAID sin permitir superar el saldo.
@@ -113,6 +128,7 @@ La recepción genera un movimiento `PURCHASE` positivo y aumenta el stock físic
 
 ```text
 POST /orders
+DELETE /orders/{id} (solo DRAFT)
 POST /orders/{id}/items
 POST /orders/{id}/confirm
 POST /orders/{id}/dispatch

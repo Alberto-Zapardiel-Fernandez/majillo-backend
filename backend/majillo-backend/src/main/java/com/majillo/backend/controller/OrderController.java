@@ -54,6 +54,12 @@ public class OrderController implements OrdersApi {
     return ResponseEntity.ok(service.order(id));
   }
 
+  @org.springframework.web.bind.annotation.DeleteMapping("/orders/{id}")
+  public ResponseEntity<Void> deleteOrder(@PathVariable UUID id) {
+    service.deleteOrder(id);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/orders/{id}/items")
   @Override
   public ResponseEntity<Object> addOrderItem(

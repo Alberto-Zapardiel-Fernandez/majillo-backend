@@ -9,6 +9,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -16,6 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+  private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
   private final JwtService jwtService;
   private final UserDetailsService userDetailsService;
 
@@ -52,6 +55,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       }
     } catch (RuntimeException exception) {
       SecurityContextHolder.clearContext();
+      LOGGER.warn(
+          "JWT rechazado para {} {}: {}",
+          request.getMethod(),
+          request.getRequestURI(),
+          exception.getMessage(),
+          exception);
       response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token no válido");
       return;
     }
