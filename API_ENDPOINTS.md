@@ -57,6 +57,7 @@ Authorization: Bearer {{accessToken}}
 | Emisión | POST | `/invoices?seriesId={seriesId}&orderId={orderId}` | Bearer |
 | Facturas | GET | `/invoices` | Bearer |
 | Facturas | POST | `/invoices?seriesId={seriesId}&orderId={orderId}` | Bearer |
+| Facturas | GET | `/invoices/{id}/pdf` | Bearer; solo facturas emitidas |
 | Facturas rectificativas | POST | `/invoices/{id}/rectify?seriesId={seriesId}` con JSON `{reason, mode, returnReference?, lines?}` | Bearer |
 | Devoluciones | GET | `/returns` | Bearer |
 | Crear devolución | POST | `/returns` con pedido, líneas devueltas y decisión `restock` | Bearer |
@@ -80,9 +81,11 @@ líneas y cantidades parciales, admite modos DIFFERENCE/PARTIAL/RETURN y referen
 manteniendo la original intacta. En modo PARTIAL debe incluirse al menos una línea y ninguna
 cantidad puede superar la cantidad todavía pendiente de rectificar. No hay envío real a AEAT.
 `GET /invoices` incluye las líneas fiscales necesarias para el detalle administrativo, pero no
-serializa las relaciones internas con pedido, serie o factura rectificada. El PDF actual se genera
-mediante impresión del detalle en el navegador; la generación server-side con plantilla fiscal queda
-pendiente.
+serializa las relaciones internas con pedido, serie o factura rectificada. `GET /invoices/{id}/pdf`
+genera el PDF en el servidor desde los snapshots fiscales persistidos, incluyendo el desglose de
+IVA y la referencia exacta a la factura original cuando es rectificativa. Solo se permite descargar
+una factura emitida; los documentos no emitidos responden con `409 Conflict`. El PDF no implica
+envío a AEAT ni certifica por sí solo el cumplimiento legal definitivo.
 Las devoluciones operativas se registran primero como REQUESTED y, al recibirlas, pasan a RECEIVED.
 Solo las líneas marcadas con `restock=true` generan un movimiento de entrada de stock; la creación
 de una devolución no emite automáticamente una rectificativa fiscal.

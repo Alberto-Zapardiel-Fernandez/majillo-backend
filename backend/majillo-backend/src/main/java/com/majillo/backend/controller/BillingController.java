@@ -3,12 +3,17 @@ package com.majillo.backend.controller;
 import com.majillo.backend.api.generated.BillingApi;
 import com.majillo.backend.api.dto.RectificationRequest;
 import com.majillo.backend.service.CommerceService;
+import com.majillo.backend.service.InvoicePdfService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 public class BillingController implements BillingApi {
   private final CommerceService service;
+  private final InvoicePdfService pdfService;
 
-  public BillingController(CommerceService service) {
+  public BillingController(CommerceService service, InvoicePdfService pdfService) {
     this.service = service;
+    this.pdfService = pdfService;
   }
 
   @PostMapping("/tax-rates")
@@ -64,6 +71,17 @@ public class BillingController implements BillingApi {
   @Override
   public ResponseEntity<Object> listInvoices() {
     return ResponseEntity.ok(service.invoices());
+  }
+
+  @GetMapping(value = "/invoices/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+  @Override
+  public ResponseEntity<Resource> downloadInvoicePdf(@PathVariable UUID id) {
+    byte[] pdf = pdfService.generate(id);
+    String filename = "factura-" + id + ".pdf";
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+        .contentType(MediaType.APPLICATION_PDF)
+        .body(new ByteArrayResource(pdf));
   }
 
   @PostMapping("/invoices/{id}/rectify")

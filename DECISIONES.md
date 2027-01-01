@@ -209,10 +209,12 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - La configuración fiscal se administra desde el frontend mediante los endpoints existentes de
   tipos impositivos y series; se mantiene la validación definitiva y la emisión real fuera de
   esta fase hasta completar la revisión con asesoría.
-- La pantalla de facturas emitidas ofrece actualmente un detalle imprimible desde el navegador
-  como solución provisional. La factura formal deberá generarse server-side desde una plantilla
-  controlada, usando únicamente datos fiscales persistidos y textos escapados, sin aceptar HTML
-  arbitrario del frontend.
+- La pantalla de facturas emitidas descarga el PDF desde `GET /api/v1/invoices/{id}/pdf`.
+  La factura se genera server-side con OpenHTMLtoPDF/PDFBox desde una plantilla controlada,
+  usando únicamente datos fiscales persistidos y textos escapados, sin aceptar HTML arbitrario
+  del frontend. Las rectificativas muestran el número exacto de la factura original y su motivo.
+  Este documento formal no implica envío a AEAT ni certifica por sí solo el cumplimiento legal
+  definitivo; antes de emitir oficialmente se revisarán requisitos SIF/VERI*FACTU con asesoría.
 - El listado de facturas se carga con sus líneas fiscales dentro de la consulta y no serializa
   relaciones internas lazy como el pedido o la serie; así se evita exponer el grafo comercial
   completo y se mantiene estable la respuesta JSON.
