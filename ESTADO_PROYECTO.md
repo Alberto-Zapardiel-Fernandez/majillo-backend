@@ -92,14 +92,18 @@ Documento interno de seguimiento. No se publica en Git.
 - ❌ Completar facturas de proveedor asociadas a compras.
 - ✅ Base de factura de venta asociada a pedidos.
 - ⚠️ Completar factura de venta con todos los documentos, estados y validaciones fiscales; el flujo de emisión y rectificación ya está disponible.
-- ❌ Implementar bases imponibles, desglose de IVA, exenciones y totales.
+- ✅ Implementar bases imponibles, desglose de IVA y totales para las operaciones soportadas.
+- ⚠️ Las exenciones y operaciones fiscales especiales requieren completar reglas y validación con
+  asesoría antes de producción.
 - ✅ Implementar series, numeración correlativa y prevención de duplicados en backend.
 - ❌ Formalizar con asesoría los estados administrativos de anulaciones y abonos específicos.
 - ✅ Añadir formulario de creación de devoluciones desde pedido servido; la recepción mantiene la actualización de stock separada.
 - ✅ Generar PDF server-side desde administración con plantilla fiscal controlada.
 - ⚠️ Revisar visualmente el PDF y validar con asesoría los requisitos fiscales definitivos antes de
   emitir documentos reales; OpenHTMLtoPDF no implica certificación legal ni envío a AEAT.
-- ❌ Añadir auditoría de cambios y bloqueo de facturas emitidas.
+- ✅ Las facturas emitidas quedan bloqueadas y las correcciones se realizan mediante rectificativas.
+- ⚠️ La auditoría existe para cierres y acciones administrativas sensibles, pero falta ampliarla a
+  todos los cambios fiscales, pagos, conciliaciones y devoluciones.
 
 ### 🟥 Proveedores y compras avanzadas
 
@@ -158,8 +162,8 @@ Documento interno de seguimiento. No se publica en Git.
 
 ## Orden recomendado para continuar
 
-1. **Facturación y fiscalidad**, empezando por el modelo de factura y sus reglas.
-2. **Pruebas de integración** de compras, stock, pedidos y facturación.
+1. **Facturación y fiscalidad**, completando validaciones, auditoría y revisión legal.
+2. **Pruebas de integración** de compras, stock, pedidos y facturación, incluido el PDF.
 3. **Proveedores avanzados y documentos adjuntos**.
 4. **Stock avanzado e inventarios físicos**.
 5. **Pagos, descuentos y devoluciones**.

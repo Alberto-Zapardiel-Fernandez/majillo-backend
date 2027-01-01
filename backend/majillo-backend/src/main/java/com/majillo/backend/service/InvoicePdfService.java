@@ -53,6 +53,13 @@ public class InvoicePdfService {
     boolean rectifying = "RECTIFYING_INVOICE".equals(invoice.getDocumentType());
     String title = rectifying ? "FACTURA RECTIFICATIVA" : "FACTURA";
     String number = safe(invoice.getSeriesCode()) + "-" + invoice.getNumber();
+    String issuerName = valueOrPending(invoice.getIssuerLegalName());
+    String issuerTaxIdentifier = valueOrPending(invoice.getIssuerTaxIdentifier());
+    String issuerAddress = valueOrPending(invoice.getIssuerAddress());
+    String recipientName =
+        valueOrPending(firstNonBlank(invoice.getRecipientCompanyName(), invoice.getRecipientName()));
+    String recipientTaxIdentifier = valueOrPending(invoice.getRecipientTaxIdentifier());
+    String recipientAddress = valueOrPending(invoice.getRecipientAddress());
     StringBuilder rows = new StringBuilder();
     Map<BigDecimal, BigDecimal[]> taxBreakdown = new LinkedHashMap<>();
     for (InvoiceItem item : invoice.getItems()) {
@@ -99,13 +106,13 @@ public class InvoicePdfService {
         <table class="summary"><tr><td>Base imponible</td><td class="num">%s %s</td></tr><tr><td>Descuentos</td><td class="num">%s %s</td></tr><tr><td>Impuestos</td><td class="num">%s %s</td></tr><tr class="total"><td>TOTAL</td><td class="num">%s %s</td></tr></table>
         %s<footer>Majillo · Documento generado desde datos fiscales persistidos · Conservar según normativa aplicable</footer></body></html>
         """.formatted(
-            title, escape(number), date(invoice), escape(invoice.getIssuerLegalName()),
-            escape(invoice.getIssuerTaxIdentifier()), escape(invoice.getIssuerAddress()),
-            escape(firstNonBlank(invoice.getRecipientCompanyName(), invoice.getRecipientName())),
-            escape(invoice.getRecipientTaxIdentifier()), escape(invoice.getRecipientAddress()),
+            title, escape(number), date(invoice), escape(issuerName),
+            escape(issuerTaxIdentifier), escape(issuerAddress),
+            escape(recipientName), escape(recipientTaxIdentifier), escape(recipientAddress),
             invoice.getOperationDate() == null ? "—" : DATE.format(invoice.getOperationDate()),
-            escape(invoice.getCurrencyCode()), escape(invoice.getFiscalTerritory()),
-            rectificationNotice(invoice, rectifying), rows, taxes, money(invoice.getSubtotal()),
+            escape(invoice.getCurrencyCode()), escape(territoryLabel(invoice.getFiscalTerritory())),
+            rectificationNotice(invoice, rectifying) + fiscalDataWarning(invoice), rows, taxes,
+            money(invoice.getSubtotal()),
             escape(invoice.getCurrencyCode()), money(invoice.getDiscountTotal()),
             escape(invoice.getCurrencyCode()), money(invoice.getTaxTotal()),
             escape(invoice.getCurrencyCode()), money(invoice.getTotal()),
@@ -127,6 +134,30 @@ public class InvoicePdfService {
 
   private String date(Invoice invoice) {
     return invoice.getIssuedAt() == null ? "—" : DATE.format(invoice.getIssuedAt().atZone(java.time.ZoneId.systemDefault()).toLocalDate());
+  }
+
+  private String fiscalDataWarning(Invoice invoice) {
+    if (hasText(invoice.getIssuerTaxIdentifier()) && hasText(invoice.getIssuerAddress())) return "";
+    return "<span class=\"line notice\"><strong>Perfil fiscal provisional:</strong> faltan datos "
+        + "obligatorios del emisor. No usar como factura fiscal definitiva.</span>";
+  }
+
+  private String territoryLabel(String territory) {
+    return switch (territory == null ? "" : territory) {
+      case "SPAIN_MAINLAND" -> "España peninsular y Baleares";
+      case "CANARY_ISLANDS" -> "Canarias";
+      case "EU" -> "Unión Europea";
+      case "OUTSIDE_EU" -> "Fuera de la Unión Europea";
+      default -> valueOrPending(territory);
+    };
+  }
+
+  private String valueOrPending(String value) {
+    return hasText(value) ? value : "Pendiente de completar";
+  }
+
+  private boolean hasText(String value) {
+    return value != null && !value.isBlank();
   }
 
   private String money(BigDecimal value) {

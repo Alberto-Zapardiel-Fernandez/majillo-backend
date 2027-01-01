@@ -232,6 +232,9 @@ El panel será responsive y mobile-first. Las operaciones de catálogo, stock, c
 - Los documentos privados se descargan únicamente mediante URLs firmadas de Supabase con
   expiración corta; el frontend nunca recibe la service-role key ni una ruta utilizable de forma
   permanente.
+- El PDF fiscal traduce los códigos internos de territorio a etiquetas legibles. Cuando el snapshot
+  no contiene NIF o dirección del emisor, muestra un aviso de perfil fiscal provisional en lugar de
+  ocultar la carencia; esos datos deben completarse antes de utilizar el documento oficialmente.
 
 ## Referencia revisada
 
@@ -250,7 +253,8 @@ No se copiarán automáticamente sus decisiones de seguridad, configuración ni 
 ## Pendientes posteriores
 
 - Completar roles y permisos finos.
-- Añadir facturación fiscal conforme a los requisitos legales aplicables.
+- Completar la facturación fiscal conforme a los requisitos legales aplicables y validarla con
+  asesoría antes de producción.
 - Añadir pagos, tienda pública y promociones cuando el negocio esté preparado.
 - Definir almacenamiento de imágenes y documentos.
 - Definir despliegue, copias de seguridad y observabilidad.

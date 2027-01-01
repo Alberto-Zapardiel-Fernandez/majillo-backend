@@ -85,7 +85,9 @@ serializa las relaciones internas con pedido, serie o factura rectificada. `GET 
 genera el PDF en el servidor desde los snapshots fiscales persistidos, incluyendo el desglose de
 IVA y la referencia exacta a la factura original cuando es rectificativa. Solo se permite descargar
 una factura emitida; los documentos no emitidos responden con `409 Conflict`. El PDF no implica
-envío a AEAT ni certifica por sí solo el cumplimiento legal definitivo.
+envío a AEAT ni certifica por sí solo el cumplimiento legal definitivo. El territorio se muestra
+con una etiqueta legible para el usuario; si faltan NIF o dirección del emisor, el PDF lo marca
+explícitamente como perfil fiscal provisional y no debe utilizarse como factura definitiva.
 Las devoluciones operativas se registran primero como REQUESTED y, al recibirlas, pasan a RECEIVED.
 Solo las líneas marcadas con `restock=true` generan un movimiento de entrada de stock; la creación
 de una devolución no emite automáticamente una rectificativa fiscal.
