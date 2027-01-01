@@ -6,10 +6,8 @@ import com.majillo.backend.repository.InvoiceRepository;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -83,12 +81,12 @@ public class InvoicePdfService {
         .parties { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:20px 0; }
         .box { border:1px solid #d4e2f0; border-radius:6px; padding:10px; min-height:90px; }
         .label { color:#53677e; font-size:8px; text-transform:uppercase; font-weight:bold; }
-        .line { display:block; margin-top:4px; } table { width:100%; border-collapse:collapse; }
+        .line { display:block; margin-top:4px; } table { width:100%%; border-collapse:collapse; }
         th { background:#eaf3fc; color:#10233b; text-align:left; font-size:8px; text-transform:uppercase; }
         th, td { padding:7px 6px; border-bottom:1px solid #d4e2f0; } .num { text-align:right; white-space:nowrap; }
-        small { display:block; color:#53677e; margin-top:3px; } .summary { margin:18px 0 0 auto; width:45%; }
+        small { display:block; color:#53677e; margin-top:3px; } .summary { margin:18px 0 0 auto; width:45%%; }
         .summary td { border:0; padding:4px 0; } .summary .total td { border-top:2px solid #1557a0; font-size:14px; font-weight:bold; padding-top:8px; }
-        .taxes { margin-top:18px; width:55%; } .notice { margin-top:22px; padding:10px; background:#eaf3fc; border-left:3px solid #1557a0; }
+        .taxes { margin-top:18px; width:55%%; } .notice { margin-top:22px; padding:10px; background:#eaf3fc; border-left:3px solid #1557a0; }
         footer { position:fixed; bottom:-8mm; left:0; right:0; color:#53677e; font-size:8px; text-align:center; }
         </style></head><body>
         <div class="top"><div><h1>MAJILLO</h1><span>Documento fiscal</span></div>
